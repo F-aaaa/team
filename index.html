@@ -334,17 +334,42 @@ async function shindan() {
 }
 
 function resultHtml(r) {
-  return `<p class="eyebrow" style="margin-top:8px">RESULT</p>
-    <article class="job main"><span class="tag">メインジョブ（エンジン）</span>
+  /* 3段階で出し分ける
+     fixed … 1位が2位をはっきり離している。メインを1つ言い切る
+     pair  … 1位と2位が接近。2つ並べる（いちばん多い）
+     hold  … 2位と3位まで団子。1つに決めず、1週間の実験に回す
+     ※ tier が無い＝旧データのときは、これまで通り pair 相当で表示する */
+  const tier = r.tier || 'pair';
+
+  const head = r.headline
+    ? `<div class="gate"><p class="pixel">${esc(r.headline)}</p></div>` : '';
+
+  const holdBox = (tier === 'hold' && r.holdNote)
+    ? `<div class="combo" style="border-style:dashed"><span class="k">まだ決めません</span>
+        <p style="white-space:pre-wrap">${esc(r.holdNote)}</p></div>` : '';
+
+  const pairNote = (tier === 'pair' && r.pairNote)
+    ? `<p class="px-note">${esc(r.pairNote)}</p>` : '';
+
+  const mainTag = tier === 'fixed' ? 'メインジョブ（エンジン）' : '強いほう';
+  const subTag  = tier === 'fixed' ? 'サブジョブ（予備タンク）' : 'もうひとつ';
+
+  const thirdCard = (tier === 'hold' && r.third)
+    ? `<article class="job sub"><span class="tag">3つ目</span>
+        <div class="id s">${sprite(r.third.key)}<div><h3>${esc(r.third.job)}</h3><p class="drive">${esc(r.third.drive)}</p></div></div>
+        <p class="catch">${esc(r.third.catch || '')}</p></article>` : '';
+
+  return `<p class="eyebrow" style="margin-top:8px">RESULT</p>${head}${holdBox}${pairNote}
+    <article class="job main"><span class="tag">${mainTag}</span>
       <div class="id">${sprite(r.main.key)}<div><h3>${esc(r.main.job)}</h3><p class="drive">${esc(r.main.drive)}</p></div></div>
       <p class="catch">${esc(r.main.catch)}</p>
       <dl class="rows"><div><dt>燃えるとき</dt><dd>${esc(r.main.fire)}</dd></div><div class="plain"><dt>強み</dt><dd>${esc(r.main.strength)}</dd></div></dl></article>
-    <article class="job sub"><span class="tag">サブジョブ（予備タンク）</span>
+    <article class="job sub"><span class="tag">${subTag}</span>
       <div class="id s">${sprite(r.sub.key)}<div><h3>${esc(r.sub.job)}</h3><p class="drive">${esc(r.sub.drive)}</p></div></div>
-      <p class="catch">${esc(r.sub.catch)}</p></article>
+      <p class="catch">${esc(r.sub.catch)}</p></article>${thirdCard}
     <div class="combo"><span class="k">MAIN × SUB</span><h3>${esc(r.type.name)}</h3><p>${esc(r.type.text)}</p>
-      <dl class="rows"><div><dt>電池が切れたときの給油方法</dt><dd>${esc(r.refuel)}</dd></div></dl></div>
-    <p class="px-note">電池が切れるときや、気をつけたいことは、1on1で一緒に見ていこな。</p>`;
+      ${r.refuel ? `<dl class="rows"><div><dt>電池が切れたときの給油方法</dt><dd>${esc(r.refuel)}</dd></div></dl>` : ''}</div>
+    <p class="px-note">電池が切れるときや、気をつけたいことは、1on1で一緒に見ていこう。${tier === 'fixed' ? '' : '<br>もう一度測ると結果が変わることもあるよ。「今のところこれが一番近い」くらいに受け取ってね。'}</p>`;
 }
 
 /* ---------- カフェアポ道場（ロープレ） ---------- */
