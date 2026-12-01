@@ -205,6 +205,20 @@ input.type { width: 100%; font: inherit; font-size: 18px; padding: 12px; border-
 <body>
 <main id="app" aria-live="polite"><div class="spin" role="status" aria-label="読み込み中"></div></main>
 <script>
+/* 着せ替え：仕組み（kisekae.js）は Apps Script の kz_file から読む。前に読んだものがあればすぐ使い、裏で新しいものに入れ替える */
+(function () {
+  var U = 'https://script.google.com/macros/s/AKfycbzBG6jHOwFPxy2vNnifHZ1G50QqsF4PD7tJ06ggk4apgXA7P5ECaaUyrVdFJPA_FYuejQ/exec', K = 'kz_js';
+  var run = function (t) { var s = document.createElement('script'); s.text = t; document.body.appendChild(s); };
+  var c = null; try { c = localStorage.getItem(K); } catch (e) {}
+  if (c) run(c);
+  fetch(U, { method: 'POST', body: JSON.stringify({ api: 'kz_file', name: 'kz_kisekae.js' }) }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j || !j.text || j.text === c) return;
+    try { localStorage.setItem(K, j.text); } catch (e) {}
+    if (!c) run(j.text);
+  }).catch(function () {});
+})();
+</script>
+<script>
 const LIFF_ID = '2012349427-GXo0mPcm';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzBG6jHOwFPxy2vNnifHZ1G50QqsF4PD7tJ06ggk4apgXA7P5ECaaUyrVdFJPA_FYuejQ/exec';
 const ASSET = 'assets/chars/';
@@ -730,6 +744,7 @@ async function zukan(tab) {
 (async () => {
   try { await liff.init({ liffId: LIFF_ID }); } catch (e) { return fail('LINEの準備ができなかった。LINEアプリから開き直してね。'); }
   if (!liff.isLoggedIn()) return liff.login({ redirectUri: location.href });
+  window.KZ_BOOT = 'game'; if (window.KZ) KZ.boot('game');
   try { await home(); } catch (e) { if (!(e instanceof Stop)) { console.error(e); fail('うまく表示できなかった。開き直してね。'); } }
 })();
 window.addEventListener('unhandledrejection', e => { if (!(e.reason instanceof Stop)) console.error(e.reason); });
