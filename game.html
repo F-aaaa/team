@@ -346,7 +346,7 @@ function bindMission() {
     const r = await api('g_mission', { act: b.dataset.mis });
     if (r.error) return;
     if (b.dataset.mis === 'swap') { document.getElementById('mis').outerHTML = missionCard(r.today); bindMission(); return; }
-    alertCard(r.big ? '金の勇気メダル！' : '勇気メダル ゲット！', `送ったことが勝ち！ いま${r.medals}枚${r.gold ? `（金${r.gold}枚）` : ''}。次の日に「どうなった？」を1回だけ聞くで。`, r.events);
+    alertCard(r.big ? '金の勇気メダル！' : '勇気メダル ゲット！', `送ったことが勝ち！ いま${r.medals}枚${r.gold ? `（金${r.gold}枚）` : ''}。次の日に「どうなった？」を1回だけ聞くね。`, r.events);
   });
 }
 function alertCard(title, text, events) {
@@ -365,7 +365,7 @@ async function apoRooms() {
   spin();
   const d = await api('g_apo_list');
   page(`<div class="page"><div class="bar-top"><button class="back" id="back">◀</button><h1>アポ道場</h1><span class="tt chip">${esc(d.title)}</span></div>
-    <p class="note">部屋の全員をAランク以上でクリアすると、次の部屋が開くで。</p>
+    <p class="note">部屋の全員をAランク以上でクリアすると、次の部屋が開くよ。</p>
     ${d.rooms.map(r => `<button class="room r${r.star}${r.open ? '' : ' off'}" data-room="${r.star}" ${r.open ? '' : 'disabled'}>
       <div class="ttl"><b>${ROOM[r.star]}</b><span>${STARS(r.star)}　${r.chars.filter(c => ['S', 'A'].includes(c.rank)).length}/${r.chars.length}人クリア</span></div>
       <div class="faces">${r.chars.slice(0, 3).map(c => ch(c.id, 'normal')).join('')}</div>

@@ -319,7 +319,7 @@ async function shindan() {
   };
   const confirmSend = () => {
     app.innerHTML = `<div class="hud"><span class="label">EXP</span><div class="px-bar"><i style="width:100%"></i></div><span class="count">${qs.length}/${qs.length}</span></div>
-      <div class="gate"><p class="pixel">全問クリア！</p><p style="color:var(--muted)">「結果を見る」を押すと、結果が出て、ふみと大輔に届くで。</p>
+      <div class="gate"><p class="pixel">全問クリア！</p><p style="color:var(--muted)">「結果を見る」を押すと、結果が出て、ふみと大輔に届くよ。</p>
       <button class="px-btn primary" id="send">結果を見る</button><button class="link" id="back">◀ 最後の質問にもどる</button></div>`;
     document.getElementById('back').onclick = () => { i = qs.length - 1; ask(); };
     document.getElementById('send').onclick = async () => {
@@ -352,7 +352,7 @@ function resultHtml(r) {
 async function dojo() {
   const { cards } = await api('dojo_list');
   app.innerHTML = `<div class="brand">カフェアポ道場</div>
-    <p class="note">カードを選んで、アポの練習をしよう。いま遊べるカードはピンクのやつ。ほかのカードも順番に増えていくで。</p>
+    <p class="note">カードを選んで、アポの練習をしよう。いま遊べるカードはピンクのやつ。ほかのカードも順番に増えていくよ。</p>
     <div class="cards">${cards.map(c => `<button class="cd${c.playable ? '' : ' off'}" data-no="${c.no}" ${c.playable ? '' : 'disabled'}>
       <span class="no">No.${c.no}　${'★'.repeat(c.stars)}</span><span class="nm">${esc(c.name)} <small style="font-size:13px">${esc(c.age)}</small></span>
       <span class="jb">${esc(c.job)}</span>
