@@ -205,16 +205,18 @@ input.type { width: 100%; font: inherit; font-size: 18px; padding: 12px; border-
 <body>
 <main id="app" aria-live="polite"><div class="spin" role="status" aria-label="読み込み中"></div></main>
 <script>
-/* 着せ替え：仕組み（kisekae.js）は Apps Script の kz_file から読む。前に読んだものがあればすぐ使い、裏で新しいものに入れ替える */
+/* 着せ替え：仕組み（kisekae.js）は Apps Script の kz_file から読む。前に読んだものがあればすぐ使い、新しい版が届いたら、開いてすぐのうちに1回だけ開き直して入れ替える */
 (function () {
-  var U = 'https://script.google.com/macros/s/AKfycbzBG6jHOwFPxy2vNnifHZ1G50QqsF4PD7tJ06ggk4apgXA7P5ECaaUyrVdFJPA_FYuejQ/exec', K = 'kz_js';
+  var U = 'https://script.google.com/macros/s/AKfycbzBG6jHOwFPxy2vNnifHZ1G50QqsF4PD7tJ06ggk4apgXA7P5ECaaUyrVdFJPA_FYuejQ/exec', K = 'kz_js', T0 = Date.now();
   var run = function (t) { var s = document.createElement('script'); s.text = t; document.body.appendChild(s); };
   var c = null; try { c = localStorage.getItem(K); } catch (e) {}
   if (c) run(c);
   fetch(U, { method: 'POST', body: JSON.stringify({ api: 'kz_file', name: 'kz_kisekae.js' }) }).then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !j.text || j.text === c) return;
     try { localStorage.setItem(K, j.text); } catch (e) {}
-    if (!c) run(j.text);
+    if (!c) return run(j.text);
+    var done = false; try { done = sessionStorage.getItem('kz_rl') === String(j.text.length); sessionStorage.setItem('kz_rl', String(j.text.length)); } catch (e) { done = true; }
+    if (!done && Date.now() - T0 < 8000) location.reload();
   }).catch(function () {});
 })();
 </script>
