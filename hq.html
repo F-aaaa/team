@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>チーム司令室</title>
+<style>html,body{margin:0;background:#07000f;color:#fff;font:700 17px/1.7 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif}#m{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}</style>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+</head>
+<body>
+<div id="m">ログインしているよ…</div>
+<script>
+// 司令室（ふみ・大輔用）の入口。LINEでログインして、ふみ・大輔だけに画面を出す（画面の中身はCloudflareが持っていて、ここには置かない）
+(async () => {
+  const msg = t => { document.getElementById('m').textContent = t; };
+  try {
+    await liff.init({ liffId: '2012349427-GXo0mPcm' });
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    const idToken = liff.getIDToken();
+    const r = await fetch('https://soudanshitsu.fuminari3.workers.dev/hq', { method: 'POST', body: JSON.stringify({ op: 'page', idToken }) });
+    const j = await r.json();
+    if (j.error === 'login') { liff.logout(); liff.login({ redirectUri: location.href }); return; }
+    if (j.error === 'admin') { msg('この画面は、ふみ・大輔だけが使えるよ。'); return; }
+    if (!j.html) { msg('画面を読み込めなかった。開き直してね。'); return; }
+    window.__HQ_TOKEN = idToken;
+    document.open(); document.write(j.html); document.close();
+  } catch (e) { msg('うまく開けなかった。開き直してね。'); }
+})();
+</script>
+</body>
+</html>
