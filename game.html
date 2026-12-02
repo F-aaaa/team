@@ -401,7 +401,7 @@ async function apoPlay(id, list) {
     <dl><dt>年齢</dt><dd>${c.age}歳</dd><dt>仕事</dt><dd>${esc(c.job)}</dd><dt>趣味</dt><dd>${esc(c.hobby)}</dd><dt>性格</dt><dd>${esc(c.per)}</dd>
     <dt>場所</dt><dd>${esc(g.place)}</dd><dt>状況</dt><dd>${esc(g.intro)}</dd>
     ${g.best != null ? `<dt>ベスト</dt><dd>${g.best}点</dd>` : ''}</dl></div>
-    <p class="note">${boss ? '四天王は「倒す相手」じゃない。「心でつながる相手」だよ。' : ''}${c.star >= 3 ? '1問13秒。勝負どころは時間なし。' : '時間制限なし。じっくり選んでね。'}途中で正解は出ないよ。相手の顔をよく見て。</p>
+    <p class="note">${boss ? '四天王は「倒す相手」じゃない。「心でつながる相手」だよ。' : ''}${c.star >= 3 ? '1問22秒。勝負どころは時間なし。' : '時間制限なし。じっくり選んでね。'}途中で正解は出ないよ。相手の顔をよく見て。</p>
     <button class="btn" id="go">準備OK、スタート</button></div>`);
   mountChars();
   document.getElementById('back').onclick = () => list ? room(list, c.star) : apoRooms();
