@@ -207,7 +207,7 @@ input.type { width: 100%; font: inherit; font-size: 18px; padding: 12px; border-
 <script>
 /* 着せ替え：仕組み（kisekae.js）は Apps Script の kz_file から読む。前に読んだものがあればすぐ使い、新しい版が届いたら、開いてすぐのうちに1回だけ開き直して入れ替える */
 (function () {
-  var U = 'https://script.google.com/macros/s/AKfycbzBG6jHOwFPxy2vNnifHZ1G50QqsF4PD7tJ06ggk4apgXA7P5ECaaUyrVdFJPA_FYuejQ/exec', K = 'kz_js', T0 = Date.now();
+  var U = 'https://soudanshitsu.fuminari3.workers.dev/api', K = 'kz_js', T0 = Date.now();
   var run = function (t) { var s = document.createElement('script'); s.text = t; document.body.appendChild(s); };
   var c = null; try { c = localStorage.getItem(K); } catch (e) {}
   if (c) run(c);
@@ -222,7 +222,7 @@ input.type { width: 100%; font: inherit; font-size: 18px; padding: 12px; border-
 </script>
 <script>
 const LIFF_ID = '2012349427-GXo0mPcm';
-const API_URL = 'https://script.google.com/macros/s/AKfycbzBG6jHOwFPxy2vNnifHZ1G50QqsF4PD7tJ06ggk4apgXA7P5ECaaUyrVdFJPA_FYuejQ/exec';
+const API_URL = 'https://soudanshitsu.fuminari3.workers.dev/api';
 const ASSET = 'assets/chars/';
 const app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
