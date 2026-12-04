@@ -187,6 +187,8 @@ details summary { font-weight: 800; color: var(--pink); cursor: pointer; padding
 .day { aspect-ratio: 1; border-radius: 12px; background: #eee; color: #999; font-family: var(--num); font-size: 15px; display: flex; align-items: center; justify-content: center; flex-direction: column; line-height: 1; }
 .day small { font-family: var(--f); font-size: 9px; font-weight: 800; }
 .day.open { background: #e9e3ff; color: #5b3fd6; } .day.clear { background: #5b3fd6; color: #fff; } .day.target { outline: 3px solid var(--gold); }
+.day.s { background: linear-gradient(135deg, #ff4d6d, #ffb703); color: #fff; } .day.due { outline: 3px dashed #ff7a1a; outline-offset: -1px; }
+.btn .rk { display: inline-block; font-family: var(--num); font-size: 14px; padding: 0 8px; border-radius: 8px; background: #fff; color: #5b3fd6; margin-left: 4px; vertical-align: middle; } .btn .rk.S { background: linear-gradient(90deg, #ff4d6d, #ffb703); color: #fff; } .btn .rk.mem { font-family: var(--f); font-size: 12px; background: #dff5e9; color: #17905a; }
 .ord { display: flex; flex-direction: column; gap: 6px; }
 .ord .picked { background: #e9e3ff; border-color: #5b3fd6; }
 .ord .num { display: inline-block; min-width: 24px; font-family: var(--num); color: #5b3fd6; }
@@ -714,10 +716,20 @@ async function drillMore() {
 async function kan() {
   spin();
   const d = await api('g_kan_info');
+  const rk = d.rank || {}, due = d.due || [], mem = d.mem || {};
+  const nS = Object.values(rk).filter(r => r === 'S').length, nMem = Object.keys(mem).length;
+  const cell = n => {
+    const has = d.days.find(x => x.day === n), r = rk[n], isDue = due.includes(n);
+    const sm = isDue ? '復習' : r ? r + (mem[n] ? '✓' : '') : d.clear[n] ? 'CLEAR' : has ? '' : '準備中';
+    return `<span class="day${d.clear[n] ? ' clear' : has && has.open ? ' open' : ''}${r === 'S' ? ' s' : ''}${isDue ? ' due' : ''}${n === d.target ? ' target' : ''}">${n}<small>${sm}</small></span>`;
+  };
+  const tag = n => `${rk[n] ? ` <span class="rk ${rk[n]}">${rk[n]}</span>` : ''}${mem[n] ? ' <span class="rk mem">覚えた</span>' : ''}`;
   page(`<div class="page"><div class="bar-top"><button class="back" id="back">◀</button><h1>完コピテスト</h1>${d.badge ? `<span class="chip">完コピ${d.badge}</span>` : ''}</div>
-    <div class="card"><p style="font-weight:800">${d.lap + 1}周目　いまDAY${d.reach}まで読んだ</p><p class="small">資料室の「アポ完コピ台本」で読み進めたDAYまでと、前のDAYの復習が出るよ。1回5問・1問ごとにすぐ答え合わせ。80点以上でそのDAYをCLEAR。3周で完コピバッジ金。</p>
-      <div class="days">${Array.from({ length: d.total }, (_, k) => k + 1).map(n => { const has = d.days.find(x => x.day === n); return `<span class="day${d.clear[n] ? ' clear' : has && has.open ? ' open' : ''}${n === d.target ? ' target' : ''}">${n}<small>${d.clear[n] ? 'CLEAR' : has ? '' : '準備中'}</small></span>`; }).join('')}</div></div>
-    ${d.days.filter(x => x.open).map(x => `<button class="btn ${x.day === d.target ? '' : 'sub'}" data-day="${x.day}">DAY${x.day}　${esc(x.title)}${d.clear[x.day] ? '　✓' : ''}</button>`).join('')}
+    ${due.length ? `<div class="card" style="border-color:#ff9a3c;background:#fff6ec"><p style="font-weight:800">🔁 そろそろ復習</p><p class="small">CLEARしてから7日たったDAY。もう一回80点以上で「覚えた」になるよ</p>${due.map(n => { const x = d.days.find(y => y.day === n); return `<button class="btn" data-day="${n}">DAY${n}　${esc(x ? x.title : '')}</button>`; }).join('')}</div>` : ''}
+    <div class="card"><p style="font-weight:800">${d.lap + 1}周目　いまDAY${d.reach}まで読んだ</p><p class="small">1回5問・1問ごとにすぐ答え合わせ。100点でS・80点以上でA（CLEAR）。CLEARから7日たつと「そろそろ復習」が出て、80点以上で「覚えた」になるよ。</p>
+      <p class="small" style="font-weight:800">Sランク ${nS}/23　覚えた ${nMem}/23</p>
+      <div class="days">${Array.from({ length: d.total }, (_, k) => k + 1).map(cell).join('')}</div></div>
+    ${d.days.filter(x => x.open).map(x => `<button class="btn ${x.day === d.target ? '' : 'sub'}" data-day="${x.day}">DAY${x.day}　${esc(x.title)}${tag(x.day)}</button>`).join('')}
     ${d.reach >= 23 ? '<button class="btn sub" data-day="99">23DAY総まとめテスト（一字一句）</button>' : ''}</div>`);
   document.getElementById('back').onclick = home;
   on('[data-day]', b => kanTest(Number(b.dataset.day)));
@@ -783,7 +795,8 @@ async function kanTest(day) {
     const r = await api('g_kan_result', { answers: ans });
     if (r.error) return fail('採点がうまくいかなかった。もう一回やってみてね。');
     const need = r.final ? 90 : 80;
-    page(`<div class="page"><div class="score"><p class="note">${r.final ? '総まとめテスト' : `DAY${r.day}`}</p><div class="n">${r.score}<small>点</small></div>${r.clear ? '<span class="rank S">CLEAR!</span>' : `<p class="small">${need}点以上でCLEAR。あと少し！</p>`}</div>
+    page(`<div class="page"><div class="score"><p class="note">${r.final ? '総まとめテスト' : `DAY${r.day}`}</p><div class="n">${r.score}<small>点</small></div>${r.rank ? `<span class="rank ${r.rank}">${r.rank}ランク</span>` : ''}${r.clear ? '<p style="font-weight:800;margin-top:6px">CLEAR!</p>' : `<p class="small">${need}点以上でCLEAR。あと少し！</p>`}${r.newBest ? '<p class="small" style="font-weight:800;color:var(--pink)">ベスト更新！</p>' : ''}${!r.final && r.rank === 'A' ? '<p class="small">100点でSランク！</p>' : ''}</div>
+      ${r.memNow ? `<div class="ev room pop">🧠 DAY${r.day}を「覚えた」！</div>` : ''}
       ${r.lapUp ? `<div class="ev room pop">🎉 台本を${r.lap}周！</div>` : ''}${evHtml(r.events)}
       <div class="card">${r.review.map((x, k) => `<div class="rv"><span class="q"><span class="mk ${x.ok ? 'ok' : 'ng'}">${x.ok ? '◯' : x.part ? '△' : '✕'}</span> ${k + 1}. ${esc(x.q)}</span>${x.mine ? `<span class="m">あなた：${esc(x.mine)}</span>` : ''}${x.ok ? '' : `<span class="b">こたえ：${esc(x.right)}</span>`}${x.keys.length && !x.ok ? `<span class="w">大事なキーワード：${x.keys.map(esc).join('・')}</span>` : ''}</div>`).join('')}</div>
       <div class="row"><button class="btn" id="again">もう1回</button><button class="btn sub" id="list">DAY一覧</button></div></div>`);
