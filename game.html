@@ -178,7 +178,9 @@ details summary { font-weight: 800; color: var(--pink); cursor: pointer; padding
 .fb { border-radius: 16px; padding: 12px; font-weight: 700; }
 .fb.ok { background: #dff5e9; } .fb.ng { background: #fde3e8; }
 .fb b { font-size: 22px; display: block; }
-.dots { display: flex; gap: 6px; justify-content: center; } .dots i { width: 12px; height: 12px; border-radius: 50%; background: #eee; } .dots i.ok { background: var(--good); } .dots i.ng { background: var(--bad); } .dots i.now { background: var(--pink); }
+.dots { display: flex; gap: 6px; justify-content: center; } .dots i { width: 12px; height: 12px; border-radius: 50%; background: #eee; } .dots i.ok { background: var(--good); } .dots i.ng { background: var(--bad); } .dots i.now { background: var(--pink); } .dots i.half { background: var(--gold); }
+.fb.half { background: #fff3cc; color: #2e1422; }
+.choice.ok, .ord .choice.ok { background: #dff5e9; border-color: var(--good); } .choice.ng, .ord .choice.ng { background: #fde3e8; border-color: var(--bad); }
 
 /* 完コピ */
 .days { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
@@ -713,7 +715,7 @@ async function kan() {
   spin();
   const d = await api('g_kan_info');
   page(`<div class="page"><div class="bar-top"><button class="back" id="back">◀</button><h1>完コピテスト</h1>${d.badge ? `<span class="chip">完コピ${d.badge}</span>` : ''}</div>
-    <div class="card"><p style="font-weight:800">${d.lap + 1}周目　いまDAY${d.reach}まで読んだ</p><p class="small">資料室の「アポ完コピ台本」で読み進めたDAYまでと、前のDAYの復習が出るよ。1回10問・90点以上でそのDAYをCLEAR。3周で完コピバッジ金。</p>
+    <div class="card"><p style="font-weight:800">${d.lap + 1}周目　いまDAY${d.reach}まで読んだ</p><p class="small">資料室の「アポ完コピ台本」で読み進めたDAYまでと、前のDAYの復習が出るよ。1回5問・1問ごとにすぐ答え合わせ。80点以上でそのDAYをCLEAR。3周で完コピバッジ金。</p>
       <div class="days">${Array.from({ length: d.total }, (_, k) => k + 1).map(n => { const has = d.days.find(x => x.day === n); return `<span class="day${d.clear[n] ? ' clear' : has && has.open ? ' open' : ''}${n === d.target ? ' target' : ''}">${n}<small>${d.clear[n] ? 'CLEAR' : has ? '' : '準備中'}</small></span>`; }).join('')}</div></div>
     ${d.days.filter(x => x.open).map(x => `<button class="btn ${x.day === d.target ? '' : 'sub'}" data-day="${x.day}">DAY${x.day}　${esc(x.title)}${d.clear[x.day] ? '　✓' : ''}</button>`).join('')}
     ${d.reach >= 23 ? '<button class="btn sub" data-day="99">23DAY総まとめテスト（一字一句）</button>' : ''}</div>`);
@@ -725,36 +727,65 @@ async function kanTest(day) {
   spin();
   const t = await api('g_kan_start', { day });
   if (t.error) return fail('このDAYはまだ読んでいないみたい。資料室で読んでからやってね。');
-  const ans = {};
+  const ans = {}, marks = [];
   let i = 0;
+  const nj = s => String(s || '').replace(/[\s　、。,.!！?？「」『』…・〜~ー-]/g, '').replace(/[ァ-ン]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60)).replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).toLowerCase();
+  const dotsH = () => `<div class="dots">${t.qs.map((q, j) => `<i class="${j < marks.length ? (marks[j] >= 1 ? 'ok' : marks[j] > 0 ? 'half' : 'ng') : j === i ? 'now' : ''}"></i>`).join('')}</div>`;
   const show = () => {
     const q = t.qs[i];
     const label = { fill: '穴埋め', order: '並べ替え', type: '打ち込み' }[q.t];
     let body = '';
     if (q.t === 'fill') body = `<div class="choices" style="padding:0;background:none">${q.opts.map(o => `<button class="choice" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
-    if (q.t === 'order') body = `<p class="small">正しい順にタップしてね</p><div class="ord" id="ord">${q.items.map(o => `<button class="choice" data-k="${o.k}"><span class="num"></span>${esc(o.x)}</button>`).join('')}</div><div class="row"><button class="btn sub" id="reset">やり直す</button><button class="btn" id="ok" disabled>決定</button></div>`;
+    if (q.t === 'order') body = `<p class="small">正しい順にタップしてね（合ってる位置の分だけ点になるよ）</p><div class="ord" id="ord">${q.items.map(o => `<button class="choice" data-k="${o.k}"><span class="num"></span>${esc(o.x)}</button>`).join('')}</div><div class="row"><button class="btn sub" id="reset">やり直す</button><button class="btn" id="ok" disabled>決定</button></div>`;
     if (q.t === 'type') body = `${q.hint ? `<p class="small">ヒント：${esc(q.hint)}</p>` : ''}<p class="small">ひらがなでもOK</p><input class="type" id="tx" autocomplete="off" placeholder="ここに打ち込む"><button class="btn" id="ok">決定</button>`;
-    page(`<div class="page"><div class="bar-top"><button class="back" id="back">◀</button><h1>${esc(t.final ? t.title : `DAY${t.day}`)}</h1><span class="chip">${i + 1}/${t.qs.length}</span></div>
-      <div class="q-card"><span class="small" style="font-weight:800;color:#5b3fd6">${label}</span><p class="q-say">${esc(q.q)}</p></div>${body}</div>`);
+    page(`<div class="page"><div class="bar-top"><button class="back" id="back">◀</button><h1>${esc(t.final ? t.title : `DAY${t.day}`)}</h1><span class="chip">${i + 1}/${t.qs.length}</span></div>${dotsH()}
+      <div class="q-card"><span class="small" style="font-weight:800;color:#5b3fd6">${label}</span><p class="q-say">${esc(q.q)}</p></div><div id="qbody">${body}</div></div>`);
     document.getElementById('back').onclick = kan;
-    const nx = () => { i++; if (i < t.qs.length) show(); else submit(); };
-    if (q.t === 'fill') on('[data-o]', b => { ans[q.id] = b.dataset.o; nx(); });
+    // すぐ答え合わせ：○✕と正解を出してから次へ
+    const judge = (mark, rightHtml) => {
+      marks.push(mark);
+      const last = i + 1 >= t.qs.length;
+      const fb = document.createElement('div');
+      fb.className = 'fb pop ' + (mark >= 1 ? 'ok' : mark > 0 ? 'half' : 'ng');
+      fb.innerHTML = `<b>${mark >= 1 ? '◯ 正解！' : mark > 0 ? `△ おしい！（${Math.round(mark * 100)}%）` : '✕ ざんねん'}</b>${mark >= 1 ? '' : rightHtml}<button class="btn" id="nx" style="margin-top:8px">${last ? '結果を見る' : '次の問題へ'}</button>`;
+      app.querySelector('.page').appendChild(fb); fb.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      document.getElementById('nx').onclick = () => { i++; if (i < t.qs.length) show(); else submit(); };
+    };
+    const lock = () => app.querySelectorAll('#qbody button, #qbody input').forEach(b => { b.disabled = true; });
+    if (q.t === 'fill') on('[data-o]', b => {
+      if (b.disabled) return; const o = b.dataset.o; ans[q.id] = o; lock();
+      app.querySelectorAll('[data-o]').forEach(x => { if (x.dataset.o === q.a) x.classList.add('ok'); else if (x === b) x.classList.add('ng'); });
+      judge(o === q.a ? 1 : 0, `<p>こたえ：${esc(q.a)}</p>`);
+    });
     if (q.t === 'order') {
       let seq = [];
       const draw = () => { app.querySelectorAll('#ord [data-k]').forEach(b => { const p = seq.indexOf(b.dataset.k); b.classList.toggle('picked', p >= 0); b.querySelector('.num').textContent = p >= 0 ? p + 1 : ''; }); document.getElementById('ok').disabled = seq.length !== q.items.length; };
-      on('#ord [data-k]', b => { if (!seq.includes(b.dataset.k)) seq.push(b.dataset.k); draw(); });
+      on('#ord [data-k]', b => { if (b.disabled) return; if (!seq.includes(b.dataset.k)) seq.push(b.dataset.k); draw(); });
       document.getElementById('reset').onclick = () => { seq = []; draw(); };
-      document.getElementById('ok').onclick = () => { ans[q.id] = seq; nx(); };
+      document.getElementById('ok').onclick = () => {
+        ans[q.id] = seq; lock();
+        const hit = q.ord ? q.ord.filter((k, j) => seq[j] === k).length : 0;
+        app.querySelectorAll('#ord [data-k]').forEach(b => { const p = seq.indexOf(b.dataset.k); b.classList.add(q.ord && q.ord[p] === b.dataset.k ? 'ok' : 'ng'); });
+        judge(q.ord ? hit / q.ord.length : 0, `<p>正しい順番：</p><ol style="margin:4px 0 0;padding-left:1.4em">${(q.right || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>`);
+      };
     }
-    if (q.t === 'type') { const tx = document.getElementById('tx'); tx.focus(); document.getElementById('ok').onclick = () => { ans[q.id] = tx.value; nx(); }; }
+    if (q.t === 'type') {
+      const tx = document.getElementById('tx'); tx.focus();
+      document.getElementById('ok').onclick = () => {
+        ans[q.id] = tx.value; lock(); const v = nj(tx.value);
+        const good = t.final ? (q.exact || []).includes(v) : (q.oks || []).length > 0 && q.oks.every(alts => alts.some(y => v.includes(y)));
+        judge(good ? 1 : 0, `<p>こたえ：${esc(q.a)}</p>${q.keys && q.keys.length ? `<p class="small">大事なキーワード：${q.keys.map(esc).join('・')}</p>` : ''}`);
+      };
+    }
   };
   const submit = async () => {
     spin();
     const r = await api('g_kan_result', { answers: ans });
     if (r.error) return fail('採点がうまくいかなかった。もう一回やってみてね。');
-    page(`<div class="page"><div class="score"><p class="note">${r.final ? '総まとめテスト' : `DAY${r.day}`}</p><div class="n">${r.score}<small>点</small></div>${r.clear ? '<span class="rank S">CLEAR!</span>' : '<p class="small">90点以上でCLEAR</p>'}</div>
+    const need = r.final ? 90 : 80;
+    page(`<div class="page"><div class="score"><p class="note">${r.final ? '総まとめテスト' : `DAY${r.day}`}</p><div class="n">${r.score}<small>点</small></div>${r.clear ? '<span class="rank S">CLEAR!</span>' : `<p class="small">${need}点以上でCLEAR。あと少し！</p>`}</div>
       ${r.lapUp ? `<div class="ev room pop">🎉 台本を${r.lap}周！</div>` : ''}${evHtml(r.events)}
-      <div class="card">${r.review.map((x, k) => `<div class="rv"><span class="q"><span class="mk ${x.ok ? 'ok' : 'ng'}">${x.ok ? '◯' : '✕'}</span> ${k + 1}. ${esc(x.q)}</span>${x.mine ? `<span class="m">あなた：${esc(x.mine)}</span>` : ''}${x.ok ? '' : `<span class="b">こたえ：${esc(x.right)}</span>`}${x.keys.length && !x.ok ? `<span class="w">大事なキーワード：${x.keys.map(esc).join('・')}</span>` : ''}</div>`).join('')}</div>
+      <div class="card">${r.review.map((x, k) => `<div class="rv"><span class="q"><span class="mk ${x.ok ? 'ok' : 'ng'}">${x.ok ? '◯' : x.part ? '△' : '✕'}</span> ${k + 1}. ${esc(x.q)}</span>${x.mine ? `<span class="m">あなた：${esc(x.mine)}</span>` : ''}${x.ok ? '' : `<span class="b">こたえ：${esc(x.right)}</span>`}${x.keys.length && !x.ok ? `<span class="w">大事なキーワード：${x.keys.map(esc).join('・')}</span>` : ''}</div>`).join('')}</div>
       <div class="row"><button class="btn" id="again">もう1回</button><button class="btn sub" id="list">DAY一覧</button></div></div>`);
     document.getElementById('again').onclick = () => kanTest(day);
     document.getElementById('list').onclick = kan;
