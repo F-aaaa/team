@@ -482,10 +482,10 @@ function apoResultView(c, r, list) {
     <div class="score"><p class="note">${esc(c.name)}とのアポ</p><div class="n">${r.score}<small>点</small></div><span class="rank ${r.rank}">${r.rank}</span>${r.best > r.score ? `<p class="small">ベスト ${r.best}点</p>` : ''}</div>
     ${r.roomClear ? `<div class="ev room pop">🎉 ${esc(ROOM[c.star])}の部屋を全員クリア！「${esc(r.nextRoom)}」の部屋が開いた！</div>` : r.firstClear ? `<div class="ev title">✨ ${esc(c.name)}をクリア！</div>` : ''}
     ${evHtml(r.events)}
-    <div class="card"><h2>${r.honne ? '🔓 本音まで聞けた' : '🔒 本音までは届かなかった'}</h2>
+    <div class="card"><h2>${r.honne ? '🔓 本音まで聞けた' : r.parts && r.parts.honne ? '🔐 本音の入口までは行けた' : '🔒 本音までは届かなかった'}</h2>
       ${r.honne ? `<div class="line-card">${esc(r.honneLine)}</div>` : `<p class="small">${esc(r.honneHint)}</p>`}</div>
     <div class="card"><div class="split">${[['会話', 'talk', 35], ['想い', 'omoi', 15], ['最後の空気', 'air', 20], ['本音', 'honne', 30]].map(([nm, k, mx]) => `<span>${nm}</span><div class="b${k === 'honne' || k === 'omoi' ? ' h' : ''}"><i style="width:${r.parts[k] / mx * 100}%"></i></div><span>${r.parts[k]}/${mx}</span>`).join('')}</div>
-      <p class="small">本音まで聞けないと、Bランクまで。相手の顔と、途中でぽろっと出た一言をよく見よう。</p>
+      <p class="small">本音は、その場面まで行けたら15点、受け止められたら30点。相手の顔と、途中でぽろっと出た一言をよく見よう。</p>
       ${r.boss && !r.conn ? `<p class="small">${r.score >= 80 ? '点は高い。でも、本物の想いが届いていない。理屈だけではつながれないよ。' : 'Aランク以上で、しかも勝負どころで本物の想いを届けると「心でつながった！」になるよ。'}</p>` : ''}</div>
     ${r.moved ? `<div class="card"><h2>心が動いた一言</h2><div class="line-card">${esc(r.moved)}</div></div>` : ''}
     <div class="card"><h2>よかった点</h2><p>${esc(r.good)}</p><h2>次に直す点</h2><p>${esc(r.fix)}</p><h2>次に試す一言</h2><div class="line-card">${esc(r.tryLine)}</div>
