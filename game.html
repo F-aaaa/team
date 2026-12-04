@@ -613,8 +613,8 @@ async function drill() {
     <div class="dots">${d.qs.map((q, j) => `<i class="${j < res.length ? (res[j] ? 'ok' : 'ng') : j === i ? 'now' : ''}"></i>`).join('')}</div>`;
   const finish = (sum, ev) => {
     page(`<div class="page">${header()}<div class="score"><p class="note">今日の5問</p><div class="n">${sum ? sum.score : d.score}<small>点</small></div><p style="font-weight:800">🔥 連続${sum ? sum.streak : d.streak}日</p></div>
-      ${evHtml(ev)}<p class="note" style="text-align:center">間違えた問題は、次の日に優先して出るよ。3回連続正解で「覚えた」になるよ。</p><button class="btn" id="home">トップへ</button></div>`);
-    document.getElementById('back').onclick = home; document.getElementById('home').onclick = home;
+      ${evHtml(ev)}<p class="note" style="text-align:center">間違えた問題は、次の日に優先して出るよ。3回連続正解で「覚えた」になるよ。</p><button class="btn" id="more">🍚 おかわり（復習5問）</button><p class="note" style="text-align:center">おかわりは、点数と連続日数には入らないよ。</p><button class="btn sub" id="home">トップへ</button></div>`);
+    document.getElementById('back').onclick = home; document.getElementById('home').onclick = home; document.getElementById('more').onclick = drillMore;
   };
   if (d.done) return finish(null, []);
   const ask = () => {
@@ -667,6 +667,46 @@ async function drill() {
   ask();
 }
 
+/* ---------- ドリルのおかわり（復習。点数・連続日数には入らない） ---------- */
+
+async function drillMore() {
+  spin();
+  const d = await api('g_drill_extra');
+  if (d.error || !d.qs || !d.qs.length) return fail('おかわりは、今日の5問が終わってからできるよ。');
+  let i = 0; const res = [];
+  const header = () => `<div class="bar-top"><button class="back" id="back">◀</button><h1>おかわり</h1><span class="chip">復習</span></div>
+    <div class="dots">${d.qs.map((q, j) => `<i class="${j < res.length ? (res[j] ? 'ok' : 'ng') : j === i ? 'now' : ''}"></i>`).join('')}</div>`;
+  const done = () => {
+    const n = res.filter(Boolean).length;
+    page(`<div class="page">${header()}<div class="score"><p class="note">おかわり（復習）</p><div class="n">${n}<small>/${res.length}問</small></div><p class="small">${n === res.length ? 'ぜんぶ正解！ 体に入ってきてる' : 'まちがえた問題は、理由をもう一回読んでおこう'}</p></div>
+      <button class="btn" id="again">もう一回おかわり</button><button class="btn sub" id="home">トップへ</button></div>`);
+    document.getElementById('back').onclick = drill; document.getElementById('home').onclick = home; document.getElementById('again').onclick = drillMore;
+  };
+  const ask = () => {
+    const q = d.qs[i];
+    const order = [0, 1, 2, 3].sort(() => Math.random() - .5);
+    page(`<div class="page">${header()}
+      <div class="q-card"><div class="q-who">${q.who ? ch(q.who.id, 'wary') : ''}<div><span class="g">${esc(q.g)}</span><p class="small">${esc(q.scene)}</p>${q.who ? `<p style="font-weight:800">${esc(q.who.name)}</p>` : ''}${q.st ? `<p class="small">相手の様子：${esc(q.st)}</p>` : ''}</div></div>
+      <p class="q-say">「${esc(q.say)}」</p></div><p class="small">どう返す？（時間制限なし）</p>
+      <div class="choices" style="padding:0;background:none">${order.map(k => `<button class="choice opt" data-k="${k}">${esc(q.ch[k])}</button>`).join('')}</div></div>`);
+    mountChars();
+    document.getElementById('back').onclick = drill;
+    on('.opt', b => {
+      if (b.disabled) return;
+      const k = Number(b.dataset.k);
+      app.querySelectorAll('.opt').forEach(x => { x.disabled = true; });
+      const oks = [q.a].concat(q.ok || []); const ok = oks.includes(k); res.push(ok ? 1 : 0);
+      app.querySelectorAll('.opt').forEach(x => { const n = Number(x.dataset.k); if (oks.includes(n)) x.classList.add('ok'); else if (n === k) x.classList.add('ng'); });
+      const alt = ok && k !== q.a; const last = i + 1 >= d.qs.length;
+      const fb = document.createElement('div'); fb.className = 'fb pop ' + (ok ? 'ok' : 'ng');
+      fb.innerHTML = `<b>${alt ? '◯ これもいい答え！' : ok ? '◯ 正解！' : '✕ ざんねん'}</b>${esc(alt && q.okWhy ? q.okWhy : q.why)}<button class="btn" id="nx" style="margin-top:8px">${last ? '結果を見る' : '次の問題へ'}</button>`;
+      app.querySelector('.page').appendChild(fb); fb.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      document.getElementById('nx').onclick = () => { i++; if (i < d.qs.length) return ask(); done(); };
+    });
+  };
+  ask();
+}
+
 /* ---------- 完コピテスト ---------- */
 
 async function kan() {
@@ -693,7 +733,7 @@ async function kanTest(day) {
     let body = '';
     if (q.t === 'fill') body = `<div class="choices" style="padding:0;background:none">${q.opts.map(o => `<button class="choice" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
     if (q.t === 'order') body = `<p class="small">正しい順にタップしてね</p><div class="ord" id="ord">${q.items.map(o => `<button class="choice" data-k="${o.k}"><span class="num"></span>${esc(o.x)}</button>`).join('')}</div><div class="row"><button class="btn sub" id="reset">やり直す</button><button class="btn" id="ok" disabled>決定</button></div>`;
-    if (q.t === 'type') body = `${q.hint ? `<p class="small">ヒント：${esc(q.hint)}</p>` : ''}<input class="type" id="tx" autocomplete="off" placeholder="ここに打ち込む"><button class="btn" id="ok">決定</button>`;
+    if (q.t === 'type') body = `${q.hint ? `<p class="small">ヒント：${esc(q.hint)}</p>` : ''}<p class="small">ひらがなでもOK</p><input class="type" id="tx" autocomplete="off" placeholder="ここに打ち込む"><button class="btn" id="ok">決定</button>`;
     page(`<div class="page"><div class="bar-top"><button class="back" id="back">◀</button><h1>${esc(t.final ? t.title : `DAY${t.day}`)}</h1><span class="chip">${i + 1}/${t.qs.length}</span></div>
       <div class="q-card"><span class="small" style="font-weight:800;color:#5b3fd6">${label}</span><p class="q-say">${esc(q.q)}</p></div>${body}</div>`);
     document.getElementById('back').onclick = kan;
