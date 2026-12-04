@@ -548,12 +548,13 @@ async function linePlay(id) {
     if (n.end) break;
     const sayNow = pickR(n.say);
     if (sayNow) { await sleep(500); you(sayNow); }
+    if (n.key) { await sleep(400); const f = document.createElement('div'); f.className = 'big-flash'; f.textContent = '勝負どころ'; document.body.appendChild(f); await sleep(1300); f.remove(); add('<div class="sys">⚡ 勝負どころ。ここは時間制限なし</div>'); }
     chs.innerHTML = n.ch.map((x, i) => i).sort(() => Math.random() - .5).map(i => { const x = n.ch[i]; return `<button class="choice${x.act ? ' act' : ''}" data-k="${i}">${x.act ? '⏳ ' : ''}${esc(x.text)}</button>`; }).join('');
     scroll();
     const k = await new Promise(res => {
       on('[data-k]', b => res(Number(b.dataset.k)));
       const tm = document.getElementById('timer');
-      if (g.timer) {
+      if (g.timer && !n.key) {
         tm.hidden = false; const bar = tm.querySelector('i');
         bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; void bar.offsetWidth;
         bar.style.transition = `transform ${g.timer}s linear`; bar.style.transform = 'scaleX(0)';
