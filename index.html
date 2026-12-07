@@ -82,6 +82,36 @@ body[data-theme="pixel"] .spin { border-color: var(--panel); border-top-color: v
 .recs li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
 .rank-b { display: inline-block; font-family: var(--display); background: var(--ink); color: var(--bg); border-radius: 8px; padding: 0 10px; font-size: 14px; }
 
+/* マイページ：項目ごとの色・ひと言・これまでの成長 */
+.num { border-left: 5px solid var(--ic, var(--pink)); background: color-mix(in srgb, var(--ic, var(--pink)) 13%, #fff); }
+.num .k { color: var(--ic, var(--sub)); }
+.num.done { background: var(--ic, var(--pink)); }
+.cheer { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: #fff7dc; border: 2px solid #ffd76a; font-weight: 800; font-size: 15px; line-height: 1.5; }
+.cheer b { color: var(--pink); font-size: 17px; }
+.gi + .gi, .gmore > .gi { border-top: 2px dashed var(--line); margin-top: 12px; padding-top: 12px; }
+.gh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gh > b { font-size: 17px; display: inline-flex; align-items: center; gap: 6px; }
+.gh > b::before { content: ""; width: 14px; height: 14px; border-radius: 4px; background: var(--ic); }
+.gup { display: inline-flex; align-items: center; gap: 4px; background: var(--ic); color: #fff; border-radius: 999px; padding: 3px 12px 3px 9px; font-size: 16px; font-weight: 900; line-height: 1.3; }
+.gup i { font-style: normal; font-size: 15px; }
+.gh small { color: var(--sub); font-size: 12px; }
+.gbars { display: flex; align-items: flex-end; gap: 4px; height: 118px; margin-top: 8px; }
+.gb { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.gb em { font-style: normal; font-size: 12px; font-weight: 800; line-height: 1.1; }
+.gb s { text-decoration: none; color: var(--ic); font-size: 16px; line-height: 1; font-weight: 900; height: 16px; }
+.gb i { display: block; width: 76%; max-width: 30px; min-height: 4px; border-radius: 7px 7px 2px 2px; background: color-mix(in srgb, var(--ic) 45%, #fff); margin-top: 2px; }
+.gb i.hit { background: var(--ic); }
+.gb.now i { background-image: repeating-linear-gradient(45deg, transparent 0 5px, rgba(255,255,255,.4) 5px 10px); }
+.gb small { font-size: 11px; color: var(--sub); margin-top: 3px; white-space: nowrap; }
+.gb.now small { color: var(--ic); font-weight: 900; }
+.gfoot { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.gfoot span { background: color-mix(in srgb, var(--ic) 12%, #fff); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 800; color: var(--sub); }
+.glv { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 14px; font-weight: 800; }
+.glv span { background: var(--pink-soft); border-radius: 10px; padding: 4px 10px; }
+.glv span b { color: var(--pink); }
+.gmore[hidden] { display: none; }
+.gmore > .gt { margin: 14px 0 6px; font-weight: 900; font-size: 14px; color: var(--sub); }
+
 /* ロープレ（元のカフェアポ道場と同じ） */
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .cd { text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 2px; min-height: 120px; }
@@ -254,10 +284,38 @@ function gate(kind) {
 
 /* ---------- マイページ ---------- */
 
+// 項目ごとの色（今月の数字と、これまでの成長で同じ色）
+const ITEM_COLOR = { 出会い: '#e8457f', 同行: '#1f9e7a', 動員: '#7c5cff', アポ: '#f08c00', 脱毛: '#1c7ed6', 電話アポ: '#1f9e7a', 街コン: '#f08c00' };
+const itemColor = k => ITEM_COLOR[k] || '#e8457f';
+const cheerHtml = c => esc(String(c || '')).replace(/&lt;(\/?)b&gt;/g, '<$1b>');
+function groItem(G, k) {
+  const ms = G.months || [], u = (G.units || [])[(G.items || []).indexOf(k)] || '';
+  const vals = ms.map(x => (x.v[k] || [0, null])[0]);
+  const max = Math.max(1, ...vals), n = vals.length, cur = vals[n - 1], prev = n > 1 ? vals[n - 2] : null;
+  const up = prev != null && cur > prev ? `<span class="gup"><i>▲</i>+${cur - prev}${esc(u)}</span><small>先月より</small>` : '';
+  const bars = ms.map((x, i) => {
+    const [a, g] = x.v[k] || [0, null], hit = g > 0 && a >= g, rise = i > 0 && a > vals[i - 1];
+    return `<div class="gb${i === n - 1 ? ' now' : ''}"><s>${rise ? '▲' : ''}</s><em>${a}</em><i class="${hit ? 'hit' : ''}" style="height:${Math.round(a / max * 70)}px"></i><small>${i === n - 1 ? '今月' : Number(x.ym.slice(5)) + '月'}</small></div>`;
+  }).join('');
+  const best = Math.max(0, ...vals), bi = best > 0 ? vals.lastIndexOf(best) : -1;
+  const hits = ms.filter(x => { const [a, g] = x.v[k] || [0, null]; return g > 0 && a >= g; }).length;
+  const foot = [bi >= 0 && n > 1 ? `いちばん：${bi === n - 1 ? '今月' : Number(ms[bi].ym.slice(5)) + '月'} ${best}${esc(u)}` : '', hits ? `目標クリア ${hits}回` : ''].filter(Boolean);
+  return `<div class="gi" style="--ic:${itemColor(k)}"><div class="gh"><b>${esc(k)}</b>${up}</div><div class="gbars">${bars}</div>${foot.length ? `<div class="gfoot">${foot.map(f => `<span>${f}</span>`).join('')}</div>` : ''}</div>`;
+}
+function groCard(G) {
+  if (!G || !(G.months || []).length) return '';
+  const f = G.focus || G.main, rest = (G.items || []).filter(k => k !== f);
+  const lv = (G.lv || []).map(r => `<span><b>Lv${r.lv}</b> ${Number(r.at.slice(5, 7))}/${Number(r.at.slice(8, 10))}</span>`).join('<i>›</i>');
+  return `<div class="card"><h2>これまでの成長</h2>${groItem(G, f)}
+    <div class="gmore" hidden>${rest.map(k => groItem(G, k)).join('')}<div class="gt">レベルの記録</div><div class="glv">${lv || '<span>レベルが上がると、ここに日付が残るよ</span>'}</div></div>
+    <button class="ghost" data-gro>ぜんぶ見る ▾</button></div>`;
+}
+
 async function mypage() {
   const { me, mypage: mp } = await api('me');
   const lvNow = me.lv || 0;
-  const nums = mp.month.items.map(x => `<div class="num${x.done ? ' done' : ''}">${x.done ? '<span class="ok">✓</span>' : ''}
+  const G = mp.kzx && mp.kzx.growth;
+  const nums = mp.month.items.map(x => `<div class="num${x.done ? ' done' : ''}" style="--ic:${itemColor(x.name)}">${x.done ? '<span class="ok">✓</span>' : ''}
     <div class="k">${esc(x.name)}</div><div class="v">${x.now}<small>/ ${x.goal == null ? 'ー' : x.goal}${esc(x.unit)}</small></div></div>`).join('');
   const goalNote = mp.month.goalFrom === '今月' ? '' : `<p class="small">今月の目標がまだだから、${mp.month.goalFrom === '先月と同じ' ? '先月の目標' : '目安の数字'}で表示してるよ。</p>`;
   const lvCard = mp.level.next ? `<div class="card"><h2>Lv${mp.level.next}まで</h2><ul class="checks">${mp.level.checks.map(c => c.manual
@@ -278,11 +336,12 @@ async function mypage() {
   app.innerHTML = `
     <div class="brand">MY PAGE</div>
     <header class="mp-head"><h1>${esc(me.nick)}</h1><div class="lv"><small>Lv</small>${lvNow}</div></header>
-    <div class="card"><h2>今月の数字</h2><p class="small">${esc(mp.month.label)}　今 / 目標</p><div class="nums">${nums}</div>${goalNote}</div>
-    ${lvCard}${shCard}
+    <div class="card"><h2>今月の数字</h2><p class="small">${esc(mp.month.label)}　今 / 目標</p><div class="nums">${nums}</div>${goalNote}${G && G.cheer ? `<p class="cheer"><span>🌱</span><span>${cheerHtml(G.cheer)}</span></p>` : ''}</div>
+    ${lvCard}${groCard(G)}${shCard}
     ${gameCard}
     <button class="ghost" data-go="shiryo">資料室を開く</button>`;
   app.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go); });
+  app.querySelectorAll('[data-gro]').forEach(b => { b.onclick = () => { const mo = b.parentNode.querySelector('.gmore'); mo.hidden = !mo.hidden; b.textContent = mo.hidden ? 'ぜんぶ見る ▾' : 'とじる ▴'; }; });
 }
 
 /* ---------- 原動力ジョブ診断（質問と採点はサーバー側） ---------- */
