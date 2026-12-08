@@ -112,6 +112,33 @@ body[data-theme="pixel"] .spin { border-color: var(--panel); border-top-color: v
 .gmore[hidden] { display: none; }
 .gmore > .gt { margin: 14px 0 6px; font-weight: 900; font-size: 14px; color: var(--sub); }
 
+/* 週報（ボタンで入れるページ） */
+.wf-wk { font-weight: 700; }
+.wf-late { background: #fff7dc; border: 2px solid #ffd76a; border-radius: 12px; padding: 10px 12px; font-weight: 800; font-size: 15px; }
+.card.wf { gap: 0; padding: 8px 14px; }
+.wf-r { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 10px 0; border-top: 2px dashed var(--line); }
+.wf-r:first-child { border-top: 0; }
+.wf-k { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 7px; line-height: 1.3; }
+.wf-k i { width: 12px; height: 12px; border-radius: 4px; background: var(--ic); flex: none; }
+.wf-k small { display: block; font-size: 11px; color: var(--sub); font-weight: 700; }
+.wf-st { display: flex; align-items: center; gap: 6px; }
+.wf-st button { width: 48px; height: 48px; border-radius: 14px; border: 0; font-size: 26px; font-weight: 900; line-height: 1; touch-action: manipulation; }
+.wf-st button.m { background: #f2eef0; color: var(--sub); }
+.wf-st button.p { background: var(--ic); color: #fff; }
+.wf-st label { display: flex; align-items: baseline; justify-content: center; min-width: 58px; }
+.wf-st input { width: 44px; border: 0; background: transparent; text-align: center; font-family: var(--num); font-size: 28px; color: var(--ink); padding: 0; -moz-appearance: textfield; }
+.wf-st input::-webkit-outer-spin-button, .wf-st input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.wf-st input:focus { outline: 2px solid var(--ic); border-radius: 8px; }
+.wf-st small { font-size: 12px; color: var(--sub); font-weight: 700; }
+.wf-lbl { font-size: 13px; font-weight: 800; color: var(--sub); }
+.wf-mk { display: flex; gap: 8px; }
+.wf-mk button { flex: 1; height: 48px; border-radius: 14px; border: 2px solid var(--line); background: #fff; font-size: 20px; font-weight: 900; color: var(--sub); }
+.wf-mk button.on { background: var(--pink); border-color: var(--pink); color: #fff; }
+#wfNote { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 10px; font: inherit; font-size: 16px; resize: vertical; }
+#wfSend:disabled { opacity: .6; }
+.wf-done { text-align: center; }
+.wf-msg { white-space: pre-wrap; text-align: left; background: var(--pink-soft); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+
 /* ロープレ（元のカフェアポ道場と同じ） */
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .cd { text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 2px; min-height: 120px; }
@@ -594,10 +621,63 @@ async function shiryo() {
   list();
 }
 
+/* ---------- 週報（ボタンで入れるページ） ---------- */
+
+async function weekly() {
+  spin();
+  const f = await api('weekly_form');
+  const st = { rows: f.rows.map(r => Object.assign({}, r)), mark: f.mark || '', note: f.note || '' };
+  const row = (r, i) => `<div class="wf-r${r.sub ? ' sub' : ''}" style="--ic:${r.sub ? '#c4a9b6' : itemColor(r.k)}">
+      <div class="wf-k">${r.sub ? '' : '<i></i>'}<span>${esc(r.k)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span></div>
+      <div class="wf-st"><button class="m" data-d="-1" data-i="${i}" aria-label="${esc(r.k)}を1へらす">−</button><label><input type="number" inputmode="numeric" min="0" max="999" value="${r.v}" data-i="${i}" aria-label="${esc(r.k)}"><small>${esc(r.unit)}</small></label><button class="p" data-d="1" data-i="${i}" aria-label="${esc(r.k)}を1ふやす">＋</button></div></div>`;
+  app.innerHTML = `
+    <div class="brand">WEEKLY</div>
+    <header class="mp-head"><h1>週報</h1></header>
+    <p class="small wf-wk">${esc(f.label)}の分${f.sent ? '（もう送ってあるよ。送り直すと上書きされる）' : ''}</p>
+    ${f.late ? `<p class="wf-late">先週（${esc(f.label)}）の分がまだだよ。先にこっちを入れてね。</p>` : ''}
+    <div class="card wf">${st.rows.map(row).join('')}</div>
+    <div class="card"><p class="wf-lbl">1on1で決めたこと、できた？</p>
+      <div class="wf-mk">${['◯', '△', '✕'].map(x => `<button data-mk="${x}" class="${st.mark === x ? 'on' : ''}">${x}</button>`).join('')}</div>
+      <p class="wf-lbl">ひと言（なくてもOK）</p><textarea id="wfNote" rows="2" maxlength="200" placeholder="今週がんばったこと、気づいたこと">${esc(st.note)}</textarea></div>
+    <button class="go" id="wfSend">この内容で送る</button>
+    <p class="small center">数字は＋−で入れても、数字を押して打ってもOK</p>`;
+  const clamp = n => Math.max(0, Math.min(999, Math.floor(Number(n) || 0)));
+  app.querySelectorAll('.wf-st button').forEach(b => {
+    b.onclick = () => { const i = +b.dataset.i; st.rows[i].v = clamp(st.rows[i].v + Number(b.dataset.d)); app.querySelector(`input[data-i="${i}"]`).value = st.rows[i].v; };
+  });
+  app.querySelectorAll('.wf-st input').forEach(inp => {
+    inp.onfocus = () => inp.select();
+    inp.oninput = () => { st.rows[+inp.dataset.i].v = clamp(inp.value); };
+    inp.onblur = () => { inp.value = st.rows[+inp.dataset.i].v; };
+  });
+  app.querySelectorAll('[data-mk]').forEach(b => {
+    b.onclick = () => { st.mark = st.mark === b.dataset.mk ? '' : b.dataset.mk; app.querySelectorAll('[data-mk]').forEach(x => x.classList.toggle('on', x.dataset.mk === st.mark)); };
+  });
+  document.getElementById('wfSend').onclick = async () => {
+    const btn = document.getElementById('wfSend');
+    btn.disabled = true; btn.textContent = '送っています…';
+    const vals = {}; st.rows.forEach(r => { vals[r.k] = r.v; });
+    const r = await api('weekly_submit', { week: f.week, vals, mark: st.mark, note: document.getElementById('wfNote').value });
+    if (!r || !r.ok) { btn.disabled = false; btn.textContent = 'この内容で送る'; return; }
+    app.innerHTML = `
+      <div class="brand">WEEKLY</div>
+      <div class="card wf-done"><p class="big-msg">送ったよ！</p><p class="small">${esc(r.label)}の分として受け取ったよ</p>
+        ${r.msgs.map(t => `<p class="wf-msg">${esc(t)}</p>`).join('')}</div>
+      ${r.next ? '<button class="go" id="wfNext">今週の分も入れる</button>' : ''}
+      <button class="ghost" id="wfMy">マイページを見る</button>
+      <button class="ghost" id="wfClose">LINEにもどる</button>`;
+    if (r.next) document.getElementById('wfNext').onclick = () => weekly();
+    document.getElementById('wfMy').onclick = () => go('mypage');
+    document.getElementById('wfClose').onclick = () => { try { liff.closeWindow(); } catch (e) {} };
+    top0();
+  };
+  top0();
+}
+
 /* ---------- 起動 ---------- */
 
 // ロープレは game.html（作り直し版）へ
-const PAGES = { mypage: ['pop', mypage], shindan: ['pixel', shindan], dojo: ['pop', () => { location.replace('game.html?v=27'); throw new Stop(); }], shiryo: ['pop', shiryo] };
+const PAGES = { mypage: ['pop', mypage], shindan: ['pixel', shindan], dojo: ['pop', () => { location.replace('game.html?v=27'); throw new Stop(); }], shiryo: ['pop', shiryo], weekly: ['pop', weekly] };
 
 (async () => {
   // ロープレはLINEの準備を待たずにすぐ game.html へ（game.html 側で準備する）
@@ -608,10 +688,9 @@ const PAGES = { mypage: ['pop', mypage], shindan: ['pixel', shindan], dojo: ['po
     await liff.init({ liffId: LIFF_ID });
   } catch (e) { return fail('LINEの準備ができなかった。LINEアプリから開き直してね。'); }
   if (!liff.isLoggedIn()) return liff.login({ redirectUri: location.href });
-  if (PAGE !== 'shindan') { window.KZ_BOOT = PAGE; if (window.KZ) KZ.boot(PAGE); }
+  if (PAGE !== 'shindan' && PAGE !== 'weekly') { window.KZ_BOOT = PAGE; if (window.KZ) KZ.boot(PAGE); }
   try { await run(); } catch (e) { if (!(e instanceof Stop)) fail('うまく表示できなかった。開き直してね。'); }
 })();
 </script>
 </body>
 </html>
-<!-- 2026-12-08 公開しなおし -->
