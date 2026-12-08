@@ -643,7 +643,7 @@ async function weekly() {
   spin();
   const f = await api('weekly_form');
   const st = { rows: f.rows.map(r => Object.assign({}, r)), mark: f.mark || '', note: f.note || '' };
-  const row = (r, i) => `<div class="wf-r${r.sub ? ' sub' : ''}" style="--ic:${r.sub ? '#c4a9b6' : itemColor(r.k)}">
+  const row = (r, i) => `<div class="wf-r${r.sub ? ' sub' : ''}" style="--ic:${r.sub ? '#c4a9b6' : itemColor(r.k)}"${r.sub ? '' : ` data-ick="${esc(r.k)}"`}>
       <div class="wf-k">${r.sub ? '' : '<i></i>'}<span>${esc(r.k)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span></div>
       <div class="wf-st"><button class="m" data-d="-1" data-i="${i}" aria-label="${esc(r.k)}を1へらす">−</button><label><input type="number" inputmode="numeric" min="0" max="999" value="${r.v}" data-i="${i}" aria-label="${esc(r.k)}"><small>${esc(r.unit)}</small></label><button class="p" data-d="1" data-i="${i}" aria-label="${esc(r.k)}を1ふやす">＋</button></div></div>`;
   app.innerHTML = `
@@ -694,7 +694,7 @@ async function weekly() {
 
 // ＋−の行（週報と同じ形）。st.rows[i].v を書きかえる
 function stepRows(rows) {
-  return rows.map((r, i) => `<div class="wf-r${r.sub ? ' sub' : ''}" style="--ic:${r.sub ? '#c4a9b6' : itemColor(r.k)}">
+  return rows.map((r, i) => `<div class="wf-r${r.sub ? ' sub' : ''}" style="--ic:${r.sub ? '#c4a9b6' : itemColor(r.k)}"${r.sub ? '' : ` data-ick="${esc(r.k)}"`}>
       <div class="wf-k">${r.sub ? '' : '<i></i>'}<span>${esc(r.k)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span></div>
       <div class="wf-st"><button class="m" data-d="-1" data-i="${i}" aria-label="${esc(r.k)}を1へらす">−</button><label><input type="number" inputmode="numeric" min="0" max="999" value="${r.v}" data-i="${i}" aria-label="${esc(r.k)}"><small>${esc(r.unit)}</small></label><button class="p" data-d="1" data-i="${i}" aria-label="${esc(r.k)}を1ふやす">＋</button></div></div>`).join('');
 }
@@ -736,7 +736,7 @@ async function goal() {
     <header class="mp-head"><h1>${f.month}月の目標</h1></header>
     <p class="small wf-wk">しめきりは3日${f.sent ? '（もう送ってあるよ。送り直すと上書きされる）' : ''}</p>
     <div class="card gl-last"><p class="wf-lbl">先月の結果（目標→結果）</p>
-      ${f.last.map(x => `<div class="gl-l" style="--ic:${itemColor(x.k)}"><span><i></i>${esc(x.k)}</span><b>${x.goal == null ? 'ー' : x.goal + esc(x.unit)} → ${x.got}${esc(x.unit)}</b></div>`).join('')}</div>
+      ${f.last.map(x => `<div class="gl-l" style="--ic:${itemColor(x.k)}" data-ick="${esc(x.k)}"><span><i></i>${esc(x.k)}</span><b>${x.goal == null ? 'ー' : x.goal + esc(x.unit)} → ${x.got}${esc(x.unit)}</b></div>`).join('')}</div>
     <div class="card wf"><p class="wf-lbl gl-h">今月の目標</p>${stepRows(rows)}</div>
     <div class="card"><p class="wf-lbl">ひと言・今月の意気込み（なくてもOK）</p><textarea id="wfNote" rows="2" maxlength="200" placeholder="今月はここをがんばる！">${esc(f.note)}</textarea></div>
     <button class="go" id="wfSend">この目標で送る</button>`;
@@ -808,7 +808,8 @@ const PAGES = { mypage: ['pop', mypage], shindan: ['pixel', shindan], dojo: ['po
     await liff.init({ liffId: LIFF_ID });
   } catch (e) { return fail('LINEの準備ができなかった。LINEアプリから開き直してね。'); }
   if (!liff.isLoggedIn()) return liff.login({ redirectUri: location.href });
-  if (!['shindan', 'weekly', 'goal', 'one'].includes(PAGE)) { window.KZ_BOOT = PAGE; if (window.KZ) KZ.boot(PAGE); }
+  if (PAGE !== 'shindan') { // 週報・目標・1on1シートも着せ替えの帯と色をのせる（中身はこのページのまま）
+    window.KZ_BOOT = PAGE; if (window.KZ) KZ.boot(PAGE); }
   try { await run(); } catch (e) { if (!(e instanceof Stop)) fail('うまく表示できなかった。開き直してね。'); }
 })();
 </script>
