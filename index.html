@@ -139,6 +139,22 @@ body[data-theme="pixel"] .spin { border-color: var(--panel); border-top-color: v
 .wf-done { text-align: center; }
 .wf-msg { white-space: pre-wrap; text-align: left; background: var(--pink-soft); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
 
+/* 今月の目標・1on1シート（ボタンで入れるページ） */
+.gl-last { gap: 6px; }
+.gl-l { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+.gl-l span { display: flex; align-items: center; gap: 7px; font-weight: 800; }
+.gl-l i { width: 12px; height: 12px; border-radius: 4px; background: var(--ic); }
+.gl-l b { font-weight: 800; color: var(--sub); }
+.gl-h { padding-top: 6px; }
+.on-sec { font-weight: 900; color: var(--pink); font-size: 15px; margin-top: 4px; }
+.on-cond button { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 58px; font-size: 20px; line-height: 1.1; }
+.on-cond button small { font-size: 10px; font-weight: 700; }
+.on-task { font-weight: 800; font-size: 15px; }
+.on-prog { margin: 0; white-space: pre-wrap; font-family: inherit; font-size: 13px; line-height: 1.6; background: var(--pink-soft); border-radius: 12px; padding: 10px 12px; }
+.card textarea { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 10px; font: inherit; font-size: 16px; resize: vertical; }
+.on-in { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 10px; font: inherit; font-size: 16px; background: #fff; }
+.on-move button { font-size: 16px; }
+
 /* ロープレ（元のカフェアポ道場と同じ） */
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .cd { text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 2px; min-height: 120px; }
@@ -674,10 +690,114 @@ async function weekly() {
   top0();
 }
 
+/* ---------- 今月の目標・1on1シート（ボタンで入れるページ） ---------- */
+
+// ＋−の行（週報と同じ形）。st.rows[i].v を書きかえる
+function stepRows(rows) {
+  return rows.map((r, i) => `<div class="wf-r${r.sub ? ' sub' : ''}" style="--ic:${r.sub ? '#c4a9b6' : itemColor(r.k)}">
+      <div class="wf-k">${r.sub ? '' : '<i></i>'}<span>${esc(r.k)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span></div>
+      <div class="wf-st"><button class="m" data-d="-1" data-i="${i}" aria-label="${esc(r.k)}を1へらす">−</button><label><input type="number" inputmode="numeric" min="0" max="999" value="${r.v}" data-i="${i}" aria-label="${esc(r.k)}"><small>${esc(r.unit)}</small></label><button class="p" data-d="1" data-i="${i}" aria-label="${esc(r.k)}を1ふやす">＋</button></div></div>`).join('');
+}
+function bindSteps(rows) {
+  const clamp = n => Math.max(0, Math.min(999, Math.floor(Number(n) || 0)));
+  app.querySelectorAll('.wf-st button').forEach(b => {
+    b.onclick = () => { const i = +b.dataset.i; rows[i].v = clamp(rows[i].v + Number(b.dataset.d)); app.querySelector(`.wf-st input[data-i="${i}"]`).value = rows[i].v; };
+  });
+  app.querySelectorAll('.wf-st input').forEach(inp => {
+    inp.onfocus = () => inp.select();
+    inp.oninput = () => { rows[+inp.dataset.i].v = clamp(inp.value); };
+    inp.onblur = () => { inp.value = rows[+inp.dataset.i].v; };
+  });
+}
+// ボタンを1つだけえらぶ（もう一度押すと外れる）
+function bindPick(sel, get, set) {
+  app.querySelectorAll(sel).forEach(b => {
+    b.onclick = () => { const v = b.dataset.v; set(get() === v ? '' : v); app.querySelectorAll(sel).forEach(x => x.classList.toggle('on', x.dataset.v === get())); };
+  });
+}
+function doneView(brand, title, sub, msgs) {
+  app.innerHTML = `
+    <div class="brand">${brand}</div>
+    <div class="card wf-done"><p class="big-msg">${esc(title)}</p><p class="small">${esc(sub)}</p>
+      ${msgs.map(t => `<p class="wf-msg">${esc(t)}</p>`).join('')}</div>
+    <button class="ghost" id="wfMy">マイページを見る</button>
+    <button class="ghost" id="wfClose">LINEにもどる</button>`;
+  document.getElementById('wfMy').onclick = () => go('mypage');
+  document.getElementById('wfClose').onclick = () => { try { liff.closeWindow(); } catch (e) {} };
+  top0();
+}
+
+async function goal() {
+  spin();
+  const f = await api('goal_form');
+  const rows = f.rows.map(r => ({ k: r.k, unit: r.unit, v: r.v, note: r.hint }));
+  app.innerHTML = `
+    <div class="brand">GOAL</div>
+    <header class="mp-head"><h1>${f.month}月の目標</h1></header>
+    <p class="small wf-wk">しめきりは3日${f.sent ? '（もう送ってあるよ。送り直すと上書きされる）' : ''}</p>
+    <div class="card gl-last"><p class="wf-lbl">先月の結果（目標→結果）</p>
+      ${f.last.map(x => `<div class="gl-l" style="--ic:${itemColor(x.k)}"><span><i></i>${esc(x.k)}</span><b>${x.goal == null ? 'ー' : x.goal + esc(x.unit)} → ${x.got}${esc(x.unit)}</b></div>`).join('')}</div>
+    <div class="card wf"><p class="wf-lbl gl-h">今月の目標</p>${stepRows(rows)}</div>
+    <div class="card"><p class="wf-lbl">ひと言・今月の意気込み（なくてもOK）</p><textarea id="wfNote" rows="2" maxlength="200" placeholder="今月はここをがんばる！">${esc(f.note)}</textarea></div>
+    <button class="go" id="wfSend">この目標で送る</button>`;
+  bindSteps(rows);
+  document.getElementById('wfSend').onclick = async () => {
+    const btn = document.getElementById('wfSend');
+    btn.disabled = true; btn.textContent = '送っています…';
+    const vals = {}; rows.forEach(r => { vals[r.k] = r.v; });
+    const r = await api('goal_submit', { ym: f.ym, vals, note: document.getElementById('wfNote').value });
+    if (!r || !r.ok) { btn.disabled = false; btn.textContent = 'この目標で送る'; return; }
+    doneView('GOAL', '目標を送ったよ！', `${r.month}月の目標として受け取ったよ`, r.msgs);
+  };
+  top0();
+}
+
+async function one() {
+  spin();
+  const f = await api('one_form');
+  const st = { cond: f.cond ? String(f.cond) : '', marks: f.marks.slice(), move: f.move || '' };
+  const CL = ['しんどい', 'いまいち', 'ふつう', 'いい感じ', '最高'];
+  const pick = (name, vals, cur, cls) => `<div class="wf-mk ${cls || ''}">${vals.map(([v, lab]) => `<button data-${name}="1" data-v="${esc(v)}" class="${cur === v ? 'on' : ''}">${lab}</button>`).join('')}</div>`;
+  app.innerHTML = `
+    <div class="brand">1on1</div>
+    <header class="mp-head"><h1>1on1シート</h1></header>
+    <p class="small wf-wk">${f.when ? `${esc(f.when)}の1on1` : `${esc(f.label)}の分（1on1の日にちはまだ決まってないよ）`}</p>
+    <p class="on-sec">1on1の前に書く</p>
+    <div class="card"><p class="wf-lbl">今のコンディション</p>
+      ${pick('cond', CL.map((x, i) => [String(i + 1), `${i + 1}<small>${x}</small>`]), st.cond, 'on-cond')}</div>
+    <div class="card"><p class="wf-lbl">前回決めたこと、できた？</p>
+      ${f.tasks.length ? f.tasks.map((x, i) => `<p class="on-task">${i + 1}. ${esc(x)}</p>${pick('mk' + i, ['◯', '△', '✕'].map(v => [v, v]), st.marks[i] || '')}`).join('') : '<p class="small">はじめての1on1だよ</p>'}</div>
+    <div class="card"><p class="wf-lbl">今月ここまで（目標→今）</p><pre class="on-prog">${esc(f.progress.join('\n'))}</pre></div>
+    <div class="card"><p class="small">書けるところだけでOK</p>
+      <p class="wf-lbl">よかったこと</p><textarea id="onGood" rows="2" maxlength="500">${esc(f.good)}</textarea>
+      <p class="wf-lbl">届いてないところと、その理由</p><textarea id="onGap" rows="2" maxlength="500">${esc(f.gap)}</textarea>
+      <p class="wf-lbl">手伝ってほしいこと</p><textarea id="onHelp" rows="2" maxlength="500">${esc(f.help)}</textarea></div>
+    <p class="on-sec">1on1の中でいっしょに決める</p>
+    <div class="card"><p class="wf-lbl">次の1週間でやること（いつ・何を・どれだけ）</p>
+      <input class="on-in" id="onN1" maxlength="100" placeholder="1. 例：水曜までに3人に連絡" value="${esc(f.next[0])}">
+      <input class="on-in" id="onN2" maxlength="100" placeholder="2." value="${esc(f.next[1])}">
+      <p class="wf-lbl">今月の目標</p>${pick('move', ['そのまま', '上げる', '下げる'].map(v => [v, v]), st.move, 'on-move')}
+      <p class="wf-lbl">次の1on1${f.nextWhen ? `（今：${esc(f.nextWhen)}）` : ''}</p><input class="on-in" id="onNext" type="datetime-local" step="1800"></div>
+    <button class="go" id="wfSend">この内容で送る</button>
+    <p class="small center">1on1の前に上だけ送って、終わったらもう一回送ってOK</p>`;
+  bindPick('[data-cond]', () => st.cond, v => { st.cond = v; });
+  f.tasks.forEach((x, i) => bindPick(`[data-mk${i}]`, () => st.marks[i] || '', v => { st.marks[i] = v; }));
+  bindPick('[data-move]', () => st.move, v => { st.move = v; });
+  document.getElementById('wfSend').onclick = async () => {
+    const btn = document.getElementById('wfSend');
+    btn.disabled = true; btn.textContent = '送っています…';
+    const val = id => document.getElementById(id).value;
+    const r = await api('one_submit', { day: f.day, cond: st.cond, marks: st.marks, good: val('onGood'), gap: val('onGap'), help: val('onHelp'), next: [val('onN1'), val('onN2')], move: st.move, nextAt: val('onNext') });
+    if (!r || !r.ok) { btn.disabled = false; btn.textContent = 'この内容で送る'; return; }
+    doneView('1on1', 'シートを送ったよ！', `${r.label}の1on1シートとして受け取ったよ`, r.msgs);
+  };
+  top0();
+}
+
 /* ---------- 起動 ---------- */
 
 // ロープレは game.html（作り直し版）へ
-const PAGES = { mypage: ['pop', mypage], shindan: ['pixel', shindan], dojo: ['pop', () => { location.replace('game.html?v=27'); throw new Stop(); }], shiryo: ['pop', shiryo], weekly: ['pop', weekly] };
+const PAGES = { mypage: ['pop', mypage], shindan: ['pixel', shindan], dojo: ['pop', () => { location.replace('game.html?v=27'); throw new Stop(); }], shiryo: ['pop', shiryo], weekly: ['pop', weekly], goal: ['pop', goal], one: ['pop', one] };
 
 (async () => {
   // ロープレはLINEの準備を待たずにすぐ game.html へ（game.html 側で準備する）
@@ -688,7 +808,7 @@ const PAGES = { mypage: ['pop', mypage], shindan: ['pixel', shindan], dojo: ['po
     await liff.init({ liffId: LIFF_ID });
   } catch (e) { return fail('LINEの準備ができなかった。LINEアプリから開き直してね。'); }
   if (!liff.isLoggedIn()) return liff.login({ redirectUri: location.href });
-  if (PAGE !== 'shindan' && PAGE !== 'weekly') { window.KZ_BOOT = PAGE; if (window.KZ) KZ.boot(PAGE); }
+  if (!['shindan', 'weekly', 'goal', 'one'].includes(PAGE)) { window.KZ_BOOT = PAGE; if (window.KZ) KZ.boot(PAGE); }
   try { await run(); } catch (e) { if (!(e instanceof Stop)) fail('うまく表示できなかった。開き直してね。'); }
 })();
 </script>
