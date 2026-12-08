@@ -154,6 +154,7 @@ body[data-theme="pixel"] .spin { border-color: var(--panel); border-top-color: v
 .card textarea { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 10px; font: inherit; font-size: 16px; resize: vertical; }
 .on-in { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 10px; font: inherit; font-size: 16px; background: #fff; }
 .on-move button { font-size: 16px; }
+.on-day button { font-size: 15px; height: 46px; }
 
 /* ロープレ（元のカフェアポ道場と同じ） */
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -752,16 +753,17 @@ async function goal() {
   top0();
 }
 
-async function one() {
+async function one(day) {
   spin();
-  const f = await api('one_form');
+  const f = await api('one_form', day ? { day } : {});
   const st = { cond: f.cond ? String(f.cond) : '', marks: f.marks.slice(), move: f.move || '' };
   const CL = ['しんどい', 'いまいち', 'ふつう', 'いい感じ', '最高'];
   const pick = (name, vals, cur, cls) => `<div class="wf-mk ${cls || ''}">${vals.map(([v, lab]) => `<button data-${name}="1" data-v="${esc(v)}" class="${cur === v ? 'on' : ''}">${lab}</button>`).join('')}</div>`;
   app.innerHTML = `
     <div class="brand">1on1</div>
     <header class="mp-head"><h1>1on1シート</h1></header>
-    <p class="small wf-wk">${f.when ? `${esc(f.when)}の1on1` : `${esc(f.label)}の分（1on1の日にちはまだ決まってないよ）`}</p>
+    ${f.choices && f.choices.length ? `<div class="card"><p class="wf-lbl">どの1on1の分？</p><div class="wf-mk on-day">${f.choices.map(c => `<button data-day="${esc(c.day)}" class="${c.day === f.day ? 'on' : ''}">${esc(c.label)}</button>`).join('')}</div></div>` : ''}
+    <p class="small wf-wk">${f.when ? `${esc(f.when)}の1on1` : f.choices && f.choices.length ? `${esc(f.label)}（今日）の1on1` : `${esc(f.label)}の分（1on1の日にちはまだ決まってないよ）`}</p>
     <p class="on-sec">1on1の前に書く</p>
     <div class="card"><p class="wf-lbl">今のコンディション</p>
       ${pick('cond', CL.map((x, i) => [String(i + 1), `${i + 1}<small>${x}</small>`]), st.cond, 'on-cond')}</div>
@@ -780,6 +782,7 @@ async function one() {
       <p class="wf-lbl">次の1on1${f.nextWhen ? `（今：${esc(f.nextWhen)}）` : ''}</p><input class="on-in" id="onNext" type="datetime-local" step="1800"></div>
     <button class="go" id="wfSend">この内容で送る</button>
     <p class="small center">1on1の前に上だけ送って、終わったらもう一回送ってOK</p>`;
+  app.querySelectorAll('[data-day]').forEach(b => { b.onclick = () => { if (b.dataset.day !== f.day) one(b.dataset.day); }; }); // 急ぎの1on1：今日の分と予定の分を選ぶ
   bindPick('[data-cond]', () => st.cond, v => { st.cond = v; });
   f.tasks.forEach((x, i) => bindPick(`[data-mk${i}]`, () => st.marks[i] || '', v => { st.marks[i] = v; }));
   bindPick('[data-move]', () => st.move, v => { st.move = v; });
