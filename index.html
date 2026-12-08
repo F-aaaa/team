@@ -764,7 +764,7 @@ async function one(day, part) {
   const pick = (name, vals, cur, cls) => `<div class="wf-mk ${cls || ''}">${vals.map(([v, lab]) => `<button data-${name}="1" data-v="${esc(v)}" class="${cur === v ? 'on' : ''}">${lab}</button>`).join('')}</div>`;
   const prog = `<div class="card"><p class="wf-lbl">今月ここまで（目標→今）</p><pre class="on-prog">${esc(f.progress.join('\n'))}</pre><p class="small">週報で送った数字から自動で出してるよ</p></div>`;
   const p1 = `
-    <div class="card"><p class="wf-lbl">今のコンディション（正直にでOK）</p>
+    <div class="card"><p class="wf-lbl">今のコンディション</p>
       ${pick('cond', CL.map((x, i) => [String(i + 1), `${i + 1}<small>${x}</small>`]), st.cond, 'on-cond')}</div>
     <div class="card"><p class="wf-lbl">前回決めたこと、できた？</p>
       ${f.tasks.length ? f.tasks.map((x, i) => `<p class="on-task">${i + 1}. ${esc(x)}</p>${pick('mk' + i, ['◯', '△', '✕'].map(v => [v, v]), st.marks[i] || '')}`).join('') : '<p class="small">はじめての1on1だよ</p>'}</div>
@@ -774,24 +774,25 @@ async function one(day, part) {
       <p class="wf-lbl">届いてないところと、その理由</p><textarea id="onGap" rows="2" maxlength="500">${esc(f.gap)}</textarea>
       <p class="wf-lbl">手伝ってほしいこと</p><textarea id="onHelp" rows="2" maxlength="500">${esc(f.help)}</textarea></div>
     <button class="go" id="wfSend">①を送る</button>
-    <p class="small center">ここまで送ったら、1on1を待ってね。「②」は1on1の中でいっしょに入れるよ</p>`;
+    <p class="small center">②は1on1の中でいっしょに入れるよ</p>`;
+  // ②はふみの司令室の進め方（③目標とのズレ→④次の1週間→⑤次の1on1）と同じ順番
   const p2 = `
-    <div class="card"><p class="small">1on1の時間になったら、このページを開いたまま話そう。決まったら入れて送ってね</p></div>
+    <p class="small center">1on1中はこのページを開いたまま話そう</p>
     ${prog}
-    <div class="card"><p class="wf-lbl">次の1週間でやること（いつ・何を・どれだけ）</p>
+    <div class="card"><p class="wf-lbl">今月の目標、どうする？</p>${pick('move', ['そのまま', '上げる', '下げる'].map(v => [v, v]), st.move, 'on-move')}
+      <p class="small">上げる・下げるなら、送ったあと「目標」で数字を入れ直してね</p></div>
+    <div class="card"><p class="wf-lbl">次の1週間でやること</p>
       <input class="on-in" id="onN1" maxlength="100" placeholder="1. 例：水曜までに3人に連絡" value="${esc(f.next[0])}">
-      <input class="on-in" id="onN2" maxlength="100" placeholder="2." value="${esc(f.next[1])}">
-      <p class="wf-lbl">今月の目標</p>${pick('move', ['そのまま', '上げる', '下げる'].map(v => [v, v]), st.move, 'on-move')}
-      <p class="small">上げる・下げるにしたら、送ったあと「目標」のページで数字を入れ直してね</p>
-      <p class="wf-lbl">次の1on1${f.nextWhen ? `（今：${esc(f.nextWhen)}）` : ''}</p><input class="on-in" id="onNext" type="datetime-local" step="1800"></div>
+      <input class="on-in" id="onN2" maxlength="100" placeholder="2." value="${esc(f.next[1])}"></div>
+    <div class="card"><p class="wf-lbl">次の1on1${f.nextWhen ? `（今：${esc(f.nextWhen)}）` : ''}</p><input class="on-in" id="onNext" type="datetime-local" step="1800"></div>
     <button class="go" id="wfSend">②を送る</button>`;
   app.innerHTML = `
+    <style>.on-steps{margin:4px 0 10px}.on-steps button{font-size:15px!important;font-weight:800;padding:11px 6px!important}#app .wf-lbl{font-size:16.5px!important;font-weight:800}#app .on-task{font-size:15.5px}#app .small{font-size:13.5px}</style>
     <div class="brand">1on1</div>
     <header class="mp-head"><h1>1on1シート</h1></header>
     ${f.choices && f.choices.length ? `<div class="card"><p class="wf-lbl">どの1on1の分？</p><div class="wf-mk on-day">${f.choices.map(c => `<button data-day="${esc(c.day)}" class="${c.day === f.day ? 'on' : ''}">${esc(c.label)}</button>`).join('')}</div></div>` : ''}
     <p class="small wf-wk">${f.when ? `${esc(f.when)}の1on1` : f.choices && f.choices.length ? `${esc(f.label)}（今日）の1on1` : `${esc(f.label)}の分（1on1の日にちはまだ決まってないよ）`}</p>
     <div class="wf-mk on-steps"><button data-part="1" class="${part === 1 ? 'on' : ''}">① 1on1の前に書く${sentBefore ? ' ✓' : ''}</button><button data-part="2" class="${part === 2 ? 'on' : ''}">② 1on1の中で決める</button></div>
-    <p class="on-sec">${part === 1 ? '① 1on1の前に書く' : '② 1on1の中でいっしょに決める'}</p>
     ${part === 1 ? p1 : p2}`;
   app.querySelectorAll('[data-day]').forEach(b => { b.onclick = () => { if (b.dataset.day !== f.day) one(b.dataset.day, part); }; }); // 急ぎの1on1：今日の分と予定の分を選ぶ
   app.querySelectorAll('[data-part]').forEach(b => { b.onclick = () => { const n = Number(b.dataset.part); if (n !== part) one(f.day, n); }; });
@@ -808,7 +809,7 @@ async function one(day, part) {
       : { day: f.day, cond: '', marks: [], good: '', gap: '', help: '', next: [val('onN1'), val('onN2')], move: st.move, nextAt: val('onNext') };
     const r = await api('one_submit', body);
     if (!r || !r.ok) { btn.disabled = false; btn.textContent = label; return; }
-    if (part === 1) doneView('1on1', '①を送ったよ！', `${r.label}の1on1、このあと「②」をいっしょに入れよう。1on1の時間になったら、もう一回このページを開いてね`, r.msgs);
+    if (part === 1) doneView('1on1', '①を送ったよ！', '1on1の時間になったら、もう一回このページを開いてね', r.msgs);
     else doneView('1on1', '1on1おつかれさま！', `${r.label}の1on1で決めたことを受け取ったよ`, r.msgs);
   };
   top0();
