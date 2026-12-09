@@ -654,7 +654,8 @@ async function weekly() {
     ${f.late ? `<p class="wf-late">先週（${esc(f.label)}）の分がまだだよ。先にこっちを入れてね。</p>` : ''}
     <div class="card wf">${st.rows.map(row).join('')}</div>
     <div class="card"><p class="wf-lbl">1on1で決めたこと、できた？</p>
-      <div class="wf-mk">${['◯', '△', '✕'].map(x => `<button data-mk="${x}" class="${st.mark === x ? 'on' : ''}">${x}</button>`).join('')}</div>
+      ${f.tasks && f.tasks.length ? f.tasks.map((x, i) => `<p class="on-task" style="font-weight:700;margin:6px 0">${i + 1}. ${esc(x)}</p>`).join('') : ''}
+      ${f.tasks && !f.tasks.length ? '<p class="small">まだ1on1で決めたことはないよ</p>' : `<div class="wf-mk">${['◯', '△', '✕'].map(x => `<button data-mk="${x}" class="${st.mark === x ? 'on' : ''}">${x}</button>`).join('')}</div>`}
       <p class="wf-lbl">ひと言（なくてもOK）</p><textarea id="wfNote" rows="2" maxlength="200" placeholder="今週がんばったこと、気づいたこと">${esc(st.note)}</textarea></div>
     <button class="go" id="wfSend">この内容で送る</button>
     <p class="small center">数字は＋−で入れても、数字を押して打ってもOK</p>`;
