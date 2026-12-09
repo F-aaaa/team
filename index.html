@@ -770,10 +770,10 @@ async function one(day, part) {
   const CL = ['しんどい', 'いまいち', 'ふつう', 'いい感じ', '最高'];
   const pick = (name, vals, cur, cls) => `<div class="wf-mk ${cls || ''}">${vals.map(([v, lab]) => `<button data-${name}="1" data-v="${esc(v)}" class="${cur === v ? 'on' : ''}">${lab}</button>`).join('')}</div>`;
   // 今月ここまで：項目ごとの色のバー＋右に大きい数字。縦の線＝今日の位置（月の経過）（2026-12-09 ふみ）
-  const pr = (f.progress || []).map(l => { const x = String(l).match(/^(.+?)[\s　]+[■□]+\s*(\d+)%(?:（(\d+)\/(\d+)([^）]*)）)?/); return x ? { k: x[1].trim(), pct: +x[2], now: x[3], goal: x[4], unit: x[5] || '' } : null; });
+  const pr = (f.progress || []).map(l => { const x = String(l).match(/^(.+?)[\s　]+[■□]+\s*(\d+)%(?:（(\d+)\/(\d+)([^）]*)）)?/); if (x) return { k: x[1].trim(), pct: +x[2], now: x[3], goal: x[4], unit: x[5] || '' }; const y = String(l).match(/^(.+?)[\s　]+(\d+)([^（\s]*)（目標なし）/); return y ? { k: y[1].trim(), pct: 0, now: y[2], goal: null, unit: y[3], nogoal: true } : null; });
   const el = pr.find(r => r && r.k === '月の経過'), its = pr.filter(r => r && r.k !== '月の経過');
   const prog = its.length ? `<div class="card"><p class="wf-lbl">今月ここまで（目標→今）</p>
-      ${its.map(r => `<div class="pg-r" style="--ic:${itemColor(r.k)}" data-ick="${esc(r.k)}"><div class="pg-h"><span class="pg-k"><i></i>${esc(r.k)}</span><span class="pg-v"><b>${esc(r.now ?? r.pct + '%')}</b>${r.goal ? ` / ${esc(r.goal)}${esc(r.unit)}` : ''}${r.goal ? `<small>${r.pct}%</small>` : ''}</span></div><div class="pg-t"><s style="width:${Math.min(100, r.pct)}%"></s>${el ? `<u style="left:${Math.min(100, el.pct)}%"></u>` : ''}</div></div>`).join('')}
+      ${its.map(r => `<div class="pg-r" style="--ic:${itemColor(r.k)}" data-ick="${esc(r.k)}"><div class="pg-h"><span class="pg-k"><i></i>${esc(r.k)}</span><span class="pg-v"><b>${esc(r.now ?? r.pct + '%')}</b>${r.goal ? ` / ${esc(r.goal)}${esc(r.unit)}` : ''}${r.goal ? `<small>${r.pct}%</small>` : ''}${r.nogoal ? `${esc(r.unit)}<small>目標なし</small>` : ''}</span></div>${r.nogoal ? '' : `<div class="pg-t"><s style="width:${Math.min(100, r.pct)}%"></s>${el ? `<u style="left:${Math.min(100, el.pct)}%"></u>` : ''}</div>`}</div>`).join('')}
       ${el ? `<p class="small">縦の線＝今日（月の${el.pct}%）。バーが線をこえていれば順調</p>` : ''}</div>`
     : `<div class="card"><p class="wf-lbl">今月ここまで（目標→今）</p><pre class="on-prog">${esc((f.progress || []).join('\n'))}</pre></div>`;
   const p1 = `
