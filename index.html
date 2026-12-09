@@ -648,7 +648,7 @@ async function weekly() {
       <div class="wf-k">${r.sub ? '' : '<i></i>'}<span>${esc(r.k)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span></div>
       <div class="wf-st"><button class="m" data-d="-1" data-i="${i}" aria-label="${esc(r.k)}を1へらす">−</button><label><input type="number" inputmode="numeric" min="0" max="999" value="${r.v}" data-i="${i}" aria-label="${esc(r.k)}"><small>${esc(r.unit)}</small></label><button class="p" data-d="1" data-i="${i}" aria-label="${esc(r.k)}を1ふやす">＋</button></div></div>`;
   app.innerHTML = `
-    <style>.wf-tk{margin:4px 0 8px}.wf-tk+.wf-tk{border-top:1px dashed rgba(0,0,0,.12);padding-top:8px}.wf-tk p{margin:0 0 6px;font-weight:700;font-size:15px;line-height:1.45}.wf-tk .wf-mk{gap:6px;margin:0!important}.wf-tk .wf-mk button{padding:4px 0!important;min-height:0!important;height:38px;font-size:17px}</style>
+    <style>.wf-tk{margin:10px 0 12px}.wf-tk+.wf-tk{border-top:1px dashed rgba(0,0,0,.12);padding-top:14px}.wf-tk p{margin:0 0 12px;font-weight:700;font-size:15.5px;line-height:1.5}.wf-tk .wf-mk{gap:8px;margin:0!important}.wf-tk .wf-mk button{padding:4px 0!important;min-height:0!important;height:44px;font-size:18px}</style>
     <div class="brand">WEEKLY</div>
     <header class="mp-head"><h1>週報</h1></header>
     <p class="small wf-wk">${esc(f.label)}の分${f.sent ? '（もう送ってあるよ。送り直すと上書きされる）' : ''}</p>
