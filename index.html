@@ -769,9 +769,15 @@ async function one(day, part) {
   part = part || (sentBefore ? 2 : 1);
   const CL = ['しんどい', 'いまいち', 'ふつう', 'いい感じ', '最高'];
   const pick = (name, vals, cur, cls) => `<div class="wf-mk ${cls || ''}">${vals.map(([v, lab]) => `<button data-${name}="1" data-v="${esc(v)}" class="${cur === v ? 'on' : ''}">${lab}</button>`).join('')}</div>`;
-  const prog = `<div class="card"><p class="wf-lbl">今月ここまで（目標→今）</p><pre class="on-prog">${esc(f.progress.join('\n'))}</pre><p class="small">週報で送った数字から自動で出してるよ</p></div>`;
+  // 今月ここまで：項目ごとの色のバー＋右に大きい数字。縦の線＝今日の位置（月の経過）（2026-12-09 ふみ）
+  const pr = (f.progress || []).map(l => { const x = String(l).match(/^(.+?)[\s　]+[■□]+\s*(\d+)%(?:（(\d+)\/(\d+)([^）]*)）)?/); return x ? { k: x[1].trim(), pct: +x[2], now: x[3], goal: x[4], unit: x[5] || '' } : null; });
+  const el = pr.find(r => r && r.k === '月の経過'), its = pr.filter(r => r && r.k !== '月の経過');
+  const prog = its.length ? `<div class="card"><p class="wf-lbl">今月ここまで（目標→今）</p>
+      ${its.map(r => `<div class="pg-r" style="--ic:${itemColor(r.k)}" data-ick="${esc(r.k)}"><div class="pg-h"><span class="pg-k"><i></i>${esc(r.k)}</span><span class="pg-v"><b>${esc(r.now ?? r.pct + '%')}</b>${r.goal ? ` / ${esc(r.goal)}${esc(r.unit)}` : ''}${r.goal ? `<small>${r.pct}%</small>` : ''}</span></div><div class="pg-t"><s style="width:${Math.min(100, r.pct)}%"></s>${el ? `<u style="left:${Math.min(100, el.pct)}%"></u>` : ''}</div></div>`).join('')}
+      ${el ? `<p class="small">縦の線＝今日（月の${el.pct}%）。バーが線をこえていれば順調</p>` : ''}</div>`
+    : `<div class="card"><p class="wf-lbl">今月ここまで（目標→今）</p><pre class="on-prog">${esc((f.progress || []).join('\n'))}</pre></div>`;
   const p1 = `
-    <div class="card"><p class="wf-lbl">今のコンディション</p>
+    <div class="card"><p class="wf-lbl">今のコンディション（素直に）</p>
       ${pick('cond', CL.map((x, i) => [String(i + 1), `${i + 1}<small>${x}</small>`]), st.cond, 'on-cond')}</div>
     <div class="card"><p class="wf-lbl">前回決めたこと、できた？</p>
       ${f.tasks.length ? f.tasks.map((x, i) => `<p class="on-task">${i + 1}. ${esc(x)}</p>${pick('mk' + i, ['◯', '△', '✕'].map(v => [v, v]), st.marks[i] || '')}`).join('') : '<p class="small">はじめての1on1だよ</p>'}</div>
@@ -794,7 +800,7 @@ async function one(day, part) {
     <div class="card"><p class="wf-lbl">次の1on1${f.nextWhen ? `（今：${esc(f.nextWhen)}）` : ''}</p><input class="on-in" id="onNext" type="datetime-local" step="1800"></div>
     <button class="go" id="wfSend">②を送る</button>`;
   app.innerHTML = `
-    <style>.on-steps{margin:4px 0 10px}.on-steps button{font-size:15px!important;font-weight:800;padding:11px 6px!important}#app .wf-lbl{font-size:16.5px!important;font-weight:800}#app .on-task{font-size:15.5px}#app .small{font-size:13.5px}</style>
+    <style>.on-steps{margin:4px 0 10px}.on-steps button{font-size:15px!important;font-weight:800;padding:11px 6px!important}#app .wf-lbl{font-size:16.5px!important;font-weight:800}#app .on-task{font-size:15.5px}#app .small{font-size:13.5px}.pg-r{margin:12px 0}.pg-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.pg-k{display:flex;align-items:center;gap:6px;font-weight:800;font-size:15.5px}.pg-k i{width:11px;height:11px;border-radius:3px;background:var(--ic)}.pg-v{font-size:14px;font-weight:700;white-space:nowrap}.pg-v b{font-size:24px;font-weight:900;color:var(--ic)}.pg-v small{margin-left:8px;font-size:12.5px;opacity:.7}.pg-t{position:relative;height:14px;border-radius:8px;background:#f1eaf0;background:color-mix(in srgb,var(--ic) 14%,#fff);margin-top:6px}.pg-t s{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:var(--ic);background:linear-gradient(90deg,color-mix(in srgb,var(--ic) 40%,#fff),var(--ic));animation:pgg .9s ease-out both}.pg-t u{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:rgba(40,20,40,.55);border-radius:2px}@keyframes pgg{from{width:0}}</style>
     <div class="brand">1on1</div>
     <header class="mp-head"><h1>1on1シート</h1></header>
     ${f.choices && f.choices.length ? `<div class="card"><p class="wf-lbl">どの1on1の分？</p><div class="wf-mk on-day">${f.choices.map(c => `<button data-day="${esc(c.day)}" class="${c.day === f.day ? 'on' : ''}">${esc(c.label)}</button>`).join('')}</div></div>` : ''}
