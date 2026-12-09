@@ -643,19 +643,20 @@ async function shiryo() {
 async function weekly() {
   spin();
   const f = await api('weekly_form');
-  const st = { rows: f.rows.map(r => Object.assign({}, r)), mark: f.mark || '', note: f.note || '' };
+  const st = { rows: f.rows.map(r => Object.assign({}, r)), mark: f.mark || '', note: f.note || '', tm: (f.tasks || []).map(() => '') };
   const row = (r, i) => `<div class="wf-r${r.sub ? ' sub' : ''}" style="--ic:${r.sub ? '#c4a9b6' : itemColor(r.k)}"${r.sub ? '' : ` data-ick="${esc(r.k)}"`}>
       <div class="wf-k">${r.sub ? '' : '<i></i>'}<span>${esc(r.k)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span></div>
       <div class="wf-st"><button class="m" data-d="-1" data-i="${i}" aria-label="${esc(r.k)}を1へらす">−</button><label><input type="number" inputmode="numeric" min="0" max="999" value="${r.v}" data-i="${i}" aria-label="${esc(r.k)}"><small>${esc(r.unit)}</small></label><button class="p" data-d="1" data-i="${i}" aria-label="${esc(r.k)}を1ふやす">＋</button></div></div>`;
   app.innerHTML = `
+    <style>.wf-tk{margin:4px 0 8px}.wf-tk+.wf-tk{border-top:1px dashed rgba(0,0,0,.12);padding-top:8px}.wf-tk p{margin:0 0 6px;font-weight:700;font-size:15px;line-height:1.45}.wf-tk .wf-mk{gap:6px;margin:0!important}.wf-tk .wf-mk button{padding:4px 0!important;min-height:0!important;height:38px;font-size:17px}</style>
     <div class="brand">WEEKLY</div>
     <header class="mp-head"><h1>週報</h1></header>
     <p class="small wf-wk">${esc(f.label)}の分${f.sent ? '（もう送ってあるよ。送り直すと上書きされる）' : ''}</p>
     ${f.late ? `<p class="wf-late">先週（${esc(f.label)}）の分がまだだよ。先にこっちを入れてね。</p>` : ''}
     <div class="card wf">${st.rows.map(row).join('')}</div>
     <div class="card"><p class="wf-lbl">1on1で決めたこと、できた？</p>
-      ${f.tasks && f.tasks.length ? f.tasks.map((x, i) => `<p class="on-task" style="font-weight:700;margin:6px 0">${i + 1}. ${esc(x)}</p>`).join('') : ''}
-      ${f.tasks && !f.tasks.length ? '<p class="small">まだ1on1で決めたことはないよ</p>' : `<div class="wf-mk">${['◯', '△', '✕'].map(x => `<button data-mk="${x}" class="${st.mark === x ? 'on' : ''}">${x}</button>`).join('')}</div>`}
+      ${f.tasks && f.tasks.length ? f.tasks.map((x, i) => `<div class="wf-tk"><p>${i + 1}. ${esc(x)}</p><div class="wf-mk">${['◯', '△', '✕'].map(v => `<button data-tk="${i}" data-v="${v}" class="${(st.tm[i] || '') === v ? 'on' : ''}">${v}</button>`).join('')}</div></div>`).join('')
+        : f.tasks ? '<p class="small">まだ1on1で決めたことはないよ</p>' : `<div class="wf-mk">${['◯', '△', '✕'].map(x => `<button data-mk="${x}" class="${st.mark === x ? 'on' : ''}">${x}</button>`).join('')}</div>`}
       <p class="wf-lbl">ひと言（なくてもOK）</p><textarea id="wfNote" rows="2" maxlength="200" placeholder="今週がんばったこと、気づいたこと">${esc(st.note)}</textarea></div>
     <button class="go" id="wfSend">この内容で送る</button>
     <p class="small center">数字は＋−で入れても、数字を押して打ってもOK</p>`;
@@ -667,6 +668,11 @@ async function weekly() {
     inp.onfocus = () => inp.select();
     inp.oninput = () => { st.rows[+inp.dataset.i].v = clamp(inp.value); };
     inp.onblur = () => { inp.value = st.rows[+inp.dataset.i].v; };
+  });
+  // 1on1で決めたことは1つずつ◯△✕。送るときは全体の印にまとめる（全部◯→◯、全部✕→✕、それ以外→△）（2026-12-09 ふみ）
+  app.querySelectorAll('[data-tk]').forEach(b => {
+    b.onclick = () => { const i = +b.dataset.tk; st.tm[i] = st.tm[i] === b.dataset.v ? '' : b.dataset.v; app.querySelectorAll(`[data-tk="${i}"]`).forEach(x => x.classList.toggle('on', x.dataset.v === st.tm[i]));
+      const got = st.tm.filter(Boolean); st.mark = !got.length ? '' : got.every(v => v === '◯') && got.length === st.tm.length ? '◯' : got.every(v => v === '✕') && got.length === st.tm.length ? '✕' : '△'; };
   });
   app.querySelectorAll('[data-mk]').forEach(b => {
     b.onclick = () => { st.mark = st.mark === b.dataset.mk ? '' : b.dataset.mk; app.querySelectorAll('[data-mk]').forEach(x => x.classList.toggle('on', x.dataset.mk === st.mark)); };
