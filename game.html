@@ -319,9 +319,12 @@ function drawHome(h) {
   ADMIN = h.me.admin;
   const m = h.mission;
   let mis = '';
-  if (m.ask) mis = `<div class="mission"><span class="k">きのうのリアルミッション、どうなった？</span><p class="t">${esc(m.ask.text)}</p>
+  // リアルミッション（2026-12-09 作り直し）：誘ったものだけ3日後に「どうなった？」／その日は2つから選ぶ／大ミッション＝1on1で決めたこと
+  if (m.ask) mis = `<div class="mission"><span class="k">${m.ask.days}日前に誘った人、どうなった？</span><p class="t">${esc(m.ask.text)}</p>
     <div class="row">${['行く', '考える', '断られた', 'まだ返事なし'].map(v => `<button class="btn sub" data-ask="${v}" style="font-size:14px;padding:10px 4px">${v}</button>`).join('')}</div></div>`;
   if (m.today) mis += missionCard(m.today);
+  else if (m.choices) mis += pickCard(m.choices);
+  if (m.big) mis += bigCard(m.big);
   page(`<div class="page">
     <div class="prof"><div><p class="nm">${esc(h.me.nick)}</p><span class="tt">${esc(h.title)}</span></div><div class="lv"><small>Lv</small>${h.me.lv}</div></div>
     <div class="stats">
@@ -342,19 +345,34 @@ function drawHome(h) {
   </div>`);
   mountChars();
   on('[data-go]', b => ({ apo: apoRooms, line: lineRooms, drill, kan, zukan })[b.dataset.go]());
-  on('[data-ask]', async b => { const r = await api('g_mission', { act: 'result', val: b.dataset.ask }); alertCard('送ったことが勝ち！', r.praise || ''); });
+  on('[data-ask]', async b => { const r = await api('g_mission', { act: 'result', val: b.dataset.ask }); alertCard(b.dataset.ask === '行く' ? '決まった！' : '送ったことが勝ち！', r.praise || ''); });
   bindMission(h);
 }
 function missionCard(t) {
-  return `<div class="mission${t.big ? ' big' : ''}" id="mis"><span class="k">${t.big ? '大ミッション（金の勇気メダル）' : '今日のリアルミッション'}</span><p class="t">${esc(t.text)}</p>${t.why ? `<p class="small">${esc(t.why)}</p>` : ''}
-    ${t.done ? '<p style="font-weight:800;color:var(--good)">完了！ 勇気メダルをゲット</p>' : `<div class="row"><button class="btn" data-mis="done">やった！</button>${t.canSwap ? '<button class="btn sub" data-mis="swap">別のにする</button>' : ''}</div><p class="small">相手の名前は書かんでOK。やらなくても減点なし。</p>`}</div>`;
+  return `<div class="mission" id="mis"><span class="k">今日のリアルミッション</span><p class="t">${esc(t.text)}</p>${t.why ? `<p class="small">${esc(t.why)}</p>` : ''}
+    ${t.done ? '<p style="font-weight:800;color:var(--good)">完了！ 勇気メダルをゲット</p>' : `<div class="row"><button class="btn" data-mis="done">やった！</button></div><p class="small">自分がやったらクリア。相手の返事は待たなくていい。</p>`}</div>`;
+}
+function pickCard(cs) {
+  return `<div class="mission" id="mis"><span class="k">今日のリアルミッション（1つ選んでね）</span>${cs.map(c => `<button class="btn sub" data-mpick="${esc(c.id)}" style="display:block;width:100%;text-align:left;margin-top:8px;font-size:15px;line-height:1.4">${c.follow ? '<b style="color:var(--pink)">つづき：</b>' : ''}${esc(c.text)}</button>`).join('')}</div>`;
+}
+function bigCard(b) {
+  return `<div class="mission big"><span class="k">今週の大ミッション（1on1で決めたこと）</span>${b.tasks.map(t => `<p class="t">・${esc(t)}</p>`).join('')}
+    ${b.done ? '<p style="font-weight:800;color:var(--good)">ぜんぶできた！ 金の勇気メダルをゲット</p>' : '<div class="row"><button class="btn" data-big="1">ぜんぶできた！</button></div>'}</div>`;
 }
 function bindMission() {
+  on('[data-mpick]', async b => {
+    const r = await api('g_mission', { act: 'pick', val: b.dataset.mpick });
+    return home(); // 選んだら描き直す（着せ替えの画面もいっしょに新しくなる）
+  });
   on('[data-mis]', async b => {
-    const r = await api('g_mission', { act: b.dataset.mis });
-    if (r.error) return;
-    if (b.dataset.mis === 'swap') { document.getElementById('mis').outerHTML = missionCard(r.today); bindMission(); return; }
-    alertCard(r.big ? '金の勇気メダル！' : '勇気メダル ゲット！', `送ったことが勝ち！ いま${r.medals}枚${r.gold ? `（金${r.gold}枚）` : ''}。次の日に「どうなった？」を1回だけ聞くね。`, r.events);
+    const r = await api('g_mission', { act: 'done' });
+    if (r.error) return home();
+    alertCard('勇気メダル ゲット！', `ナイス！ いま${r.medals}枚${r.gold ? `（金${r.gold}枚）` : ''}。${r.ask ? '3日後に「どうなった？」を1回だけ聞くね。' : ''}`, r.events);
+  });
+  on('[data-big]', async b => {
+    const r = await api('g_mission', { act: 'big' });
+    if (r.error) return home();
+    alertCard('金の勇気メダル！', `1on1で決めたこと、ぜんぶできた！ いま${r.medals}枚（金${r.gold}枚）。週報でも◯をつけよう。`, r.events);
   });
 }
 function alertCard(title, text, events) {
@@ -364,7 +382,7 @@ function alertCard(title, text, events) {
 function evHtml(evs) {
   return (evs || []).map(e => e.type === 'badge' ? `<div class="ev badge">🏅 バッジ「${esc(e.name)}」<span class="small" style="color:#fff">${esc(e.text)}</span></div>`
     : e.type === 'title' ? `<div class="ev title">👑 称号が「${esc(e.name)}」になった！</div>`
-    : e.type === 'mission' ? `<div class="mission${e.big ? ' big' : ''}"><span class="k">${e.big ? '大ミッション 解放！' : 'リアルミッション 解放！'}</span><p class="t">${esc(e.text)}</p>${e.why ? `<p class="small">${esc(e.why)}</p>` : ''}<p class="small">やったらトップの「やった！」を押してね</p></div>` : '').join('');
+    : e.type === 'mission' ? `<div class="mission${e.big ? ' big' : ''}"><span class="k">${e.big ? '大ミッション 解放！' : 'リアルミッション 解放！'}</span><p class="t">${esc(e.text)}</p>${e.why ? `<p class="small">${esc(e.why)}</p>` : ''}</div>` : '').join('');
 }
 
 /* ---------- アポ道場 ---------- */
