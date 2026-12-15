@@ -123,7 +123,14 @@ h1, h2, h3, p { margin: 0; }
 .big-scene .stage { background: radial-gradient(circle at 50% 70%, #3a2140, #120a10) !important; }
 .big-scene .choices { background: #120a10; }
 .big-scene .choice { background: #241521; color: #fff; border-color: #5a3550; box-shadow: 0 3px 0 #5a3550; font-size: 20px; }
-.big-flash { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: #000; color: #fff; font-size: 34px; font-weight: 800; letter-spacing: .1em; animation: flash 1.4s forwards; pointer-events: none; }
+.big-flash { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(20,12,30,.6); animation: bfIn .25s ease-out; cursor: pointer; }
+.big-flash .bf { width: min(84vw, 340px); background: linear-gradient(135deg, #ffb703, #ff4d6d); color: #fff; border-radius: 22px; padding: 22px 18px 14px; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,.35); animation: bfPop .45s cubic-bezier(.2,1.6,.4,1); }
+.big-flash .bf b { display: block; font-size: 34px; font-weight: 900; letter-spacing: .06em; line-height: 1.2; }
+.big-flash .bf p { margin: 10px 0 0; font-size: 16px; font-weight: 800; line-height: 1.5; }
+.big-flash .bf small { display: block; margin-top: 12px; font-size: 12px; font-weight: 700; opacity: .85; }
+@keyframes bfIn { from { opacity: 0; } } @keyframes bfPop { from { transform: scale(.6); opacity: 0; } }
+.keylab { margin: 0; font-size: 13px; font-weight: 900; color: #a35a00; } .big-scene .keylab { color: #ffd34f; }
+.talk .choices.key { background: #fff6d8; border-top: 3px solid #ffb703; }
 @keyframes flash { 0% { opacity: 0; } 20% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
 .vs { position: fixed; inset: 0; z-index: 40; background: linear-gradient(135deg, #2a0f20, #000); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
 .vs .ch { width: 60%; } .vs b { font-size: 34px; font-weight: 800; color: var(--gold); } .vs .mark { font-family: var(--num); font-size: 54px; color: #ff4d6d; }
@@ -235,6 +242,15 @@ const ASSET = 'assets/chars/';
 const app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 勝負どころ：何の場面かを出して、読める時間をとる（タップで閉じる。2026-12-15 ふみ：一瞬で消えてわかりにくい）
+const keyFlash = why => new Promise(res => {
+  const f = document.createElement('div'); f.className = 'big-flash';
+  f.innerHTML = `<div class="bf"><b>⚡ 勝負どころ</b><p>${esc(why)}</p><p>時間制限なし。じっくり選んでね</p><small>タップで閉じる</small></div>`;
+  document.body.appendChild(f);
+  let done = false; const close = () => { if (done) return; done = true; f.remove(); res(); };
+  f.onclick = close; setTimeout(close, 3500);
+});
+const KEY_WHY = { nW: '相手が迷ってる。ここのひと言で決まる', nNo: '断られた。ここで笑って終われたら、次につながる', nSus: '怪しまれてる。ここで安心してもらえるか' };
 const top0 = () => window.scrollTo(0, 0);
 let SEQ = 0; // 画面が描き変わるたびに増える（古い通信の結果で今の画面を上書きしないため）
 const spin = () => { SEQ++; app.innerHTML = '<div class="spin" role="status" aria-label="読み込み中"></div>'; };
@@ -450,11 +466,11 @@ async function apoPlay(id, list) {
     n++;
     document.getElementById('cnt').textContent = `場面 ${n}`;
     play.classList.toggle('big-scene', !!s.big);
-    if (s.big) { const f = document.createElement('div'); f.className = 'big-flash'; f.textContent = '勝負どころ'; document.body.appendChild(f); await sleep(1300); f.remove(); }
+    if (s.big) await keyFlash('ここの返し方で、点が大きく変わる');
     mood(); setFace(face(), baseFace());
     showSay(s.say, s.act);
     const order = s.ch.map((x, i) => i).sort(() => Math.random() - .5);
-    chs.innerHTML = (s.prod ? '<p class="small" style="font-weight:800">どの話につなげる？（商材は1回に1つ）</p>' : '') + order.map(i => `<button class="choice" data-k="${i}">${esc(s.ch[i].text)}</button>`).join('');
+    chs.innerHTML = (s.big ? '<p class="keylab">⚡ 勝負どころ：時間制限なし。じっくり選んでね</p>' : '') + (s.prod ? '<p class="small" style="font-weight:800">どの話につなげる？（商材は1回に1つ）</p>' : '') + order.map(i => `<button class="choice" data-k="${i}">${esc(s.ch[i].text)}</button>`).join('');
     const k = await new Promise(res => {
       on('[data-k]', b => res(Number(b.dataset.k)));
       const tm = document.getElementById('timer');
@@ -570,8 +586,10 @@ async function linePlay(id) {
     if (n.end) break;
     const sayNow = pickR(n.say);
     if (sayNow) { await sleep(500); you(sayNow); }
-    if (n.key) { await sleep(400); const f = document.createElement('div'); f.className = 'big-flash'; f.textContent = '勝負どころ'; document.body.appendChild(f); await sleep(1300); f.remove(); add('<div class="sys">⚡ 勝負どころ。ここは時間制限なし</div>'); }
-    chs.innerHTML = n.ch.map((x, i) => i).sort(() => Math.random() - .5).map(i => { const x = n.ch[i]; return `<button class="choice${x.act ? ' act' : ''}" data-k="${i}">${x.act ? '⏳ ' : ''}${esc(x.text)}</button>`; }).join('');
+    const why = n.key ? (KEY_WHY[at] || 'ここの返し方で、行くかどうかが決まる') : '';
+    if (n.key) { await sleep(400); await keyFlash(why); }
+    chs.classList.toggle('key', !!n.key);
+    chs.innerHTML = (n.key ? `<p class="keylab">⚡ 勝負どころ：${esc(why)}（時間制限なし）</p>` : '') + n.ch.map((x, i) => i).sort(() => Math.random() - .5).map(i => { const x = n.ch[i]; return `<button class="choice${x.act ? ' act' : ''}" data-k="${i}">${x.act ? '⏳ ' : ''}${esc(x.text)}</button>`; }).join('');
     scroll();
     const k = await new Promise(res => {
       on('[data-k]', b => res(Number(b.dataset.k)));
@@ -584,7 +602,7 @@ async function linePlay(id) {
       }
       chs._clear = () => { clearTimeout(tm._t); tm.hidden = true; };
     });
-    chs._clear(); chs.innerHTML = '';
+    chs._clear(); chs.innerHTML = ''; chs.classList.remove('key');
     picks.push([at, k]);
     if (k === -1) { add('<div class="sys">返事を考えてるうちに時間が過ぎた…</div>'); at = n.tmo; await sleep(800); continue; }
     const x = n.ch[k];
